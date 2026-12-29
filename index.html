@@ -748,10 +748,13 @@ async function applyTransferDecision(warrantyId,data){
   const nowIso=new Date().toISOString();
   const entry=auditEntry(rejected?'warranty_rejected':'issued_link_accepted',w.claimCode||'');
   const auditLog=[...(w.auditLog||[]),entry].slice(-200);
+  const consumerUid=data.claimedByUid||data.acceptedBy||'';
   const patch=rejected
     ?{consumerAcceptanceStatus:'rejected',consumerRejectionReason:data.claimedBy.slice(13).trim(),
       consumerDecisionAt:data.claimedAt||nowIso,tokenUsed:true,auditLog,updatedAt:nowIso}
     :{consumerAcceptanceStatus:'accepted',deliveryStatus:'claimed_via_qr',
+      /* acceptedBy يربط سجل الصيانة المشترك بالمستهلك القابل (عقد v88) */
+      ...(consumerUid?{acceptedBy:String(consumerUid).slice(0,128)}:{}),
       consumerDecisionAt:data.claimedAt||nowIso,claimedAt:data.claimedAt||nowIso,tokenUsed:true,auditLog,updatedAt:nowIso};
   Object.assign(w,patch);renderAll();
   try{await db.doc('users/'+uid+'/warranties/'+warrantyId).update(patch)}catch(_){}
@@ -865,7 +868,7 @@ function renderAll(){
   deltaEl.textContent=(delta>0?'+':'')+delta+'% عن أمس';
   deltaEl.classList.toggle('down',delta<0);
   $('stActive').textContent=warranties.filter(w=>['accepted','active','pending','transferred'].includes(wState(w)[0])).length;
-  const openClaims=claims.filter(c=>c.status!=='closed').length;
+  const openClaims=claims.filter(c=>!['closed','rejected'].includes(c.status)).length;
   $('stClaims').textContent=openClaims;setBadge('claimsBadge',openClaims);
   setBadge('bellBadge',unreadNotifCount());setBadge('quickClaimsBadge',openClaims);
   $('stTransferred').textContent=warranties.filter(w=>isAcceptedW(w)).length;
@@ -1157,12 +1160,12 @@ function showWarranty(id){const w=warranties.find(x=>x.id===id);if(!w)return;con
   <label>نوع الخدمة</label><select id="maintType">
     <option value="inspection">فحص / تشخيص</option><option value="repair" selected>إصلاح</option>
     <option value="part">استبدال قطعة</option><option value="replace">استبدال الجهاز</option></select>
-  <label>وصف العطل *</label><input id="maintDesc" placeholder="وصف العطل أو سبب الصيانة">
+  <label>وصف العطل *</label><input id="maintDesc" maxlength="1000" placeholder="وصف العطل أو سبب الصيانة">
   <label>الإجراء المتخذ</label><input id="maintAction" placeholder="ما تم عمله فعلياً">
   <div class="row"><div><label>الفني</label><input id="maintTech" value="${esc(session?session.name:'')}"></div>
   <div><label>التكلفة (ر.س)</label><input id="maintCost" inputmode="decimal" placeholder="اختياري"></div></div>
   <button class="btn ghost" onclick="addMaintenance('${w.id}')">حفظ سجل الصيانة</button>
-  <p class="mut">يُوثَّق في سجل تدقيق الضمان (maintenance_added). إن وُجدت مطالبة عميل مرتبطة يصل ملخص الصيانة إلى المستهلك فوراً عبر رد المطالبة؛ دون مطالبة مرتبطة لا تسمح قواعد v87 بالكتابة في نسخة ضمان المستهلك، فيبقى السجل لدى المنشأة حتى يرتبط بمطالبة.</p>`:''}
+  <p class="mut">يُوثَّق في سجل تدقيق الضمان (maintenance_added)، ويُنشأ أيضاً سجل صيانة مشترك يصل إلى أرشيف المستهلك متى عُرف حسابه من ضمان مقبول أو مطالبة مرتبطة، ويصل ملخصه عبر الرد الفني للمطالبة المرتبطة إن وُجدت.</p>`:''}
   <div class="export-row">
     <button type="button" class="btn ghost" onclick="printWarranty('${w.id}','card')">طباعة بطاقة ضمان</button>
     <button type="button" class="btn ghost" onclick="printWarranty('${w.id}','label')">طباعة ملصق</button>
@@ -1270,24 +1273,47 @@ async function addMaintenance(id){const w=warranties.find(x=>x.id===id);if(!w)re
   try{
     await db.doc('users/'+uid+'/warranties/'+id).update({serviceHistory,auditLog,updatedAt:new Date().toISOString()});
     w.serviceHistory=serviceHistory;w.auditLog=auditLog;
-    /* أرشيف المستهلك: قواعد v87 لا تسمح للمنشأة بالكتابة في نسخة ضمان
-       المستهلك ولا بإنشاء merchantClaims. القناة الوحيدة المسموحة هي
-       تحديث status/merchantReply/updatedAt على مطالبة مشتركة مرتبطة،
-       فيصل ملخص الصيانة للمستهلك فوراً عبرها. */
     const linked=sharedClaims.filter(c=>c.warrantyId===w.id
       ||(c.invoice&&c.invoice===w.invoice&&(!c.serialNumber||!w.serialNumber||c.serialNumber===w.serialNumber)))
       .sort((a,b)=>claimTime(b)-claimTime(a))[0];
-    if(linked){
-      const summary='سجل صيانة جديد ('+rec.date+'): '+typeLabel+' — '+desc+(action?' · الإجراء: '+action:'');
-      const reply=((linked.merchantReply?linked.merchantReply+'\n':'')+summary).slice(-2000);
-      const claimStatusNext=status==='in_repair'?'repairing':'approved';
-      await db.doc('merchantClaims/'+linked.id).update(
-        {status:claimStatusNext,merchantReply:reply,updatedAt:new Date().toISOString()});
-      linked.status=claimStatusNext;linked.merchantReply=reply;mergeClaims();renderAll();
-      toast('تمت إضافة سجل الصيانة ووصل ملخصه للمستهلك عبر مطالبته ✅');
-    }else{
-      toast('حُفظ سجل الصيانة لدى المنشأة. لا مطالبة مرتبطة، وقواعد v87 لا تسمح بالكتابة في أرشيف المستهلك مباشرة.',1);
+    /* عقد v88: maintenanceRecords/{id} يصل لأرشيف المستهلك متى عُرف
+       consumerUid من ضمان مقبول (acceptedBy) أو من مطالبة مرتبطة.
+       الحقول كما في القواعد تماماً، وwarrantyId هو معرّف ضمان المنشأة
+       الأصلي، وinvoice/store مطابقان لمستند الضمان لإثبات العلاقة. */
+    const consumerUid=String((isAcceptedW(w)&&w.acceptedBy)||(linked&&linked.consumerUid)||'').slice(0,128);
+    let sharedOk=false,sharedDenied=false,sharedError='';
+    if(consumerUid&&consumerUid!==uid){
+      const sharedRec={id:rec.id,action:'maintenance_added',merchantId:uid,consumerUid,
+        warrantyId:String(w.id).slice(0,200),invoice:String(w.invoice||'').slice(0,200),
+        store:String(w.store||'').slice(0,300),
+        ...(linked&&(!linked.consumerUid||linked.consumerUid===consumerUid)
+          ?{claimId:String(linked.id).slice(0,200)}:{}),
+        date:String(rec.date).slice(0,32),faultDescription:desc.slice(0,1000),status,
+        notes:rec.notes.slice(0,2000),createdAt:rec.createdAt};
+      try{await db.doc('maintenanceRecords/'+rec.id).set(sharedRec);sharedOk=true}
+      catch(err){if(err.code==='permission-denied')sharedDenied=true;else sharedError=err.message}
     }
+    /* الرد الفني على المطالبة المرتبطة يحرّك مرحلتها ويصل المستهلك
+       فوراً؛ وهو أيضاً fallback صريح إن رُفض سجل الصيانة المشترك
+       لأن قواعد v88 لم تُنشر بعد في Firebase Console. */
+    let claimOk=false,claimFallback=false,claimError='';
+    if(linked){try{
+      const summary='سجل صيانة جديد ('+rec.date+'): '+typeLabel+' — '+desc+(action?' · الإجراء: '+action:'');
+      const prev=linked.technicalReply||linked.merchantReply||'';
+      const reply=((prev?prev+'\n':'')+summary).slice(-2000);
+      const claimStatusNext=status==='in_repair'?'inspecting':'fixed_or_replaced';
+      const res=await updateSharedClaim(linked,claimStatusNext,reply);
+      claimOk=true;claimFallback=res.fallback;
+    }catch(err){claimError=err.message}}
+    if(sharedOk&&claimOk)toast('تمت إضافة سجل الصيانة ووصل إلى أرشيف المستهلك ورد مطالبته ✅');
+    else if(sharedOk)toast('تمت إضافة سجل الصيانة ووصل إلى أرشيف المستهلك ✅');
+    else if(sharedDenied&&claimOk)toast('حُفظ سجل الصيانة لدى المنشأة ووصل ملخصه عبر المطالبة، لكن سجل الصيانة المشترك رُفض: قواعد v88 لم تُنشر بعد، فلم يصل لأرشيف المستهلك بعد.',1);
+    else if(sharedDenied)toast('حُفظ سجل الصيانة لدى المنشأة فقط: رُفض السجل المشترك لأن قواعد v88 لم تُنشر بعد، فلم يصل لأرشيف المستهلك بعد.',1);
+    else if(claimOk)toast('تمت إضافة سجل الصيانة ووصل ملخصه للمستهلك عبر مطالبته ✅');
+    else toast('حُفظ سجل الصيانة لدى المنشأة فقط: لا حساب مستهلك معروف من ضمان مقبول أو مطالبة مرتبطة، فلا يمكن إيصاله لأرشيف المستهلك.',1);
+    if(claimFallback&&sharedOk)toast('وصل سجل الصيانة لأرشيف المستهلك، وحالة المطالبة كُتبت بالحالة القديمة لأن قواعد v88 لم تُنشر بعد.',1);
+    if(sharedError)toast('حُفظ سجل الصيانة لدى المنشأة، لكن تعذر إيصاله لأرشيف المستهلك: '+sharedError,1);
+    if(claimError)toast('حُفظ سجل الصيانة، لكن تعذر تحديث المطالبة المرتبطة: '+claimError,1);
     showWarranty(id);
   }catch(err){toast('تعذر الحفظ: '+err.message,1)}}
 async function cancelWarranty(id){const w=warranties.find(x=>x.id===id);if(!w)return;
@@ -1333,21 +1359,31 @@ async function copyVerifyLink(id){
   try{
     const bytes=new Uint8Array(18);crypto.getRandomValues(bytes);
     const token=[...bytes].map(b=>b.toString(16).padStart(2,'0')).join('');
-    /* قواعد v87: publicVerifications تقبل ownerUid/status/productType/
-       brand/expiryDate/zatcaVerified/createdAt فقط ولا حقل للمنشأة،
-       لذا يُدمج اسم المنشأة مع المنتج في productType. لا جوال ولا
-       فاتورة ولا سيريال. الرابط لقطة حالة وقت إنشائه. */
-    await db.doc('publicVerifications/'+token).set({ownerUid:uid,
-      status:wState(w)[1].slice(0,40),
-      productType:((w.store||'')+' — '+(w.product||'')).slice(0,200),
-      brand:'',expiryDate:expiry(w).toISOString().slice(0,10),zatcaVerified:false,
-      createdAt:firebase.firestore.Timestamp.fromDate(new Date())});
+    const status=wState(w)[1].slice(0,40);
+    const expiryDate=expiry(w).toISOString().slice(0,10);
+    const createdAt=firebase.firestore.Timestamp.fromDate(new Date());
+    /* عقد v88: منشأة ومنتج وحالة وانتهاء فقط — لا جوال ولا فاتورة
+       ولا سيريال ولا سعر. الرابط لقطة حالة وقت إنشائه. إن رُفض قبل
+       نشر قواعد v88 يُكتب الشكل القديم بنفس الرمز حتى يعمل الرابط. */
+    let fallback=false;
+    try{
+      await db.doc('publicVerifications/'+token).set({ownerUid:uid,
+        store:String(w.store||(profile&&profile.merchantName)||'').slice(0,300),
+        product:String(w.product||'').slice(0,300),status,expiryDate,createdAt});
+    }catch(err){
+      if(err.code!=='permission-denied')throw err;
+      fallback=true;
+      await db.doc('publicVerifications/'+token).set({ownerUid:uid,status,
+        productType:((w.store||'')+' — '+(w.product||'')).slice(0,200),
+        brand:'',expiryDate,zatcaVerified:false,createdAt});
+    }
     db.doc('users/'+uid+'/publicVerifications/'+token)
       .set({createdAt:new Date().toISOString()}).catch(()=>{});
     w.publicVerifyToken=token;w.publicVerifyCreatedAt=new Date().toISOString();
     db.doc('users/'+uid+'/warranties/'+id)
       .update({publicVerifyToken:token,publicVerifyCreatedAt:w.publicVerifyCreatedAt}).catch(()=>{});
     copyText(CONSUMER_BASE+'?verify='+token,'رابط التحقق العام');
+    if(fallback)setTimeout(()=>toast('نُسخ رابط التحقق بالشكل القديم لأن قواعد v88 لم تُنشر بعد.',1),600);
   }catch(err){toast('تعذر إنشاء رابط التحقق: '+err.message,1)}}
 function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
 function exportRows(kind){
@@ -1355,7 +1391,7 @@ function exportRows(kind){
     head:['المرجع','المنتج','الفاتورة','التسلسلي','جوال العميل','الحالة','رد المنشأة','المصدر','أُنشئت','آخر تحديث'],
     rows:claims.map(c=>[c.refNumber||c.id,c.warrantyProduct||c.product||'',c.invoice||c.invoiceNumber||'',
       c.serialNumber||'',c.contactPhone||c.customerPhone||c.consumerPhone||c.phone||'',
-      claimStatus[c.status||'under_review']||c.status||'',c.merchantReply||'',
+      claimStatus[c.status||'new']||c.status||'',c.technicalReply||c.merchantReply||'',
       c._source==='shared'?'واردة من العميل':'مسجلة يدوياً',
       claimTime(c)?new Date(claimTime(c)).toISOString():'',c.updatedAt||''])};
   return{title:'ضمانات المنشأة الصادرة',file:'merchant-warranties',
@@ -1381,18 +1417,46 @@ function exportPdf(kind){
     <table><thead><tr>${d.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>
     <tbody>${d.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   setTimeout(()=>window.print(),80)}
-/* قيم الحالة محكومة بقواعد v87 للمطالبات المشتركة:
-   under_review / repairing / approved / rejected / closed فقط،
-   وتُعرض كمراحل: جديدة ← قيد الفحص ← تم الإصلاح/الاستبدال ← مغلقة. */
+/* عقد v88 للمطالبات المشتركة: الحالات الجديدة
+   new / inspecting / fixed_or_replaced / closed، والتاجر يحدّث
+   status وtechnicalReply (ومعه merchantReply اختيارياً لتوافق
+   القراءات القديمة) وupdatedAt فقط. إن رُفض التحديث لأن قواعد
+   v88 لم تُنشر بعد في Firebase Console، يُعاد بالحالات القديمة
+   under_review / repairing / closed وmerchantReply فقط. */
 const claimStatus={new:'جديدة',pending:'جديدة',open:'جديدة',under_review:'جديدة',
-  repairing:'قيد الفحص / الصيانة',in_progress:'قيد الفحص / الصيانة',
-  approved:'تم الإصلاح / الاستبدال',completed:'تم الإصلاح / الاستبدال',
+  inspecting:'قيد الفحص / الصيانة',repairing:'قيد الفحص / الصيانة',in_progress:'قيد الفحص / الصيانة',
+  fixed_or_replaced:'تم الإصلاح / الاستبدال',approved:'تم الإصلاح / الاستبدال',completed:'تم الإصلاح / الاستبدال',
   rejected:'مرفوضة',closed:'مغلقة'};
-const claimStatusOptions=['under_review','repairing','approved','closed','rejected'];
+const claimStatusOptions=['new','inspecting','fixed_or_replaced','closed'];
+const LEGACY_CLAIM_STATUS={new:'under_review',inspecting:'repairing',
+  fixed_or_replaced:'closed',closed:'closed',rejected:'rejected'};
+function normalizeClaimStatus(status){
+  return {new:'new',pending:'new',open:'new',under_review:'new',
+    inspecting:'inspecting',repairing:'inspecting',in_progress:'inspecting',
+    fixed_or_replaced:'fixed_or_replaced',approved:'fixed_or_replaced',completed:'fixed_or_replaced',
+    closed:'closed',rejected:'rejected'}[status]||'new'}
 const CLAIM_STAGES=['جديدة','قيد الفحص','تم الإصلاح / الاستبدال','مغلقة'];
 function claimStage(status){
-  return {new:0,pending:0,open:0,under_review:0,repairing:1,in_progress:1,
-    approved:2,completed:2,closed:3,rejected:3}[status]??0}
+  return {new:0,pending:0,open:0,under_review:0,inspecting:1,repairing:1,in_progress:1,
+    fixed_or_replaced:2,approved:2,completed:2,closed:3,rejected:3}[status]??0}
+async function updateSharedClaim(c,status,reply){
+  const updatedAt=new Date().toISOString();
+  try{
+    await db.doc('merchantClaims/'+c.id).update(
+      {status,technicalReply:reply,merchantReply:reply,updatedAt});
+    Object.assign(c,{status,technicalReply:reply,merchantReply:reply,updatedAt});
+    mergeClaims();renderAll();
+    return {fallback:false,status};
+  }catch(err){
+    if(err.code!=='permission-denied')throw err;
+    const legacyStatus=LEGACY_CLAIM_STATUS[status]||'under_review';
+    await db.doc('merchantClaims/'+c.id).update(
+      {status:legacyStatus,merchantReply:reply,updatedAt});
+    Object.assign(c,{status:legacyStatus,merchantReply:reply,updatedAt});
+    mergeClaims();renderAll();
+    return {fallback:true,status:legacyStatus};
+  }
+}
 function claimTime(c){const v=c.createdAt||c.updatedAt;
   if(v&&typeof v.toMillis==='function')return v.toMillis();
   if(v&&typeof v.seconds==='number')return v.seconds*1000;
@@ -1401,45 +1465,53 @@ function mergeClaims(){claims=[...sharedClaims,...manualClaims]
   .sort((a,b)=>claimTime(b)-claimTime(a))}
 function renderClaims(){
   $('claimsList').innerHTML=claims.map((c,i)=>{
-    const status=c.status||'new';
-    const options=claimStatusOptions.includes(status)?claimStatusOptions:[status,...claimStatusOptions];
+    const rawStatus=c.status||'new';
+    const status=normalizeClaimStatus(rawStatus);
+    const options=status==='rejected'?[...claimStatusOptions,'rejected']:claimStatusOptions;
     const customerName=c.customerName||c.consumerName||c.clientName||c.contactName||'';
     const customerPhone=c.contactPhone||c.customerPhone||c.consumerPhone||c.phone||'';
     const invoice=c.invoice||c.invoiceNumber||'';
     const description=c.issueDescription||c.description||c.details||c.message||'';
     return `<div class="item" style="cursor:default">
     <b>${esc(c.warrantyProduct||c.product||c.productName||'مطالبة')}</b>
-    <span class="pill ${status==='closed'?'tr':'pend'}">${esc(claimStatus[status]||status)}</span>
+    <span class="pill ${status==='closed'||status==='rejected'?'tr':'pend'}">${esc(claimStatus[rawStatus]||claimStatus[status]||rawStatus)}</span>
     <span class="pill">${c._source==='shared'?'واردة من العميل':'مسجلة يدوياً'}</span>
     <div class="claim-steps">${CLAIM_STAGES.map((label,si)=>
-      `<span class="${si<claimStage(status)?'done':si===claimStage(status)?'now':''}">${label}</span>`).join('')}</div>
+      `<span class="${si<claimStage(rawStatus)?'done':si===claimStage(rawStatus)?'now':''}">${label}</span>`).join('')}</div>
     ${(customerName||customerPhone)?`<div class="mut">العميل: ${esc(customerName)}${customerName&&customerPhone?' · ':''}${customerPhone?`<span dir="ltr">${esc(customerPhone)}</span>`:''}</div>`:''}
     <div class="mut">${esc(description)}${invoice?' · فاتورة '+esc(invoice):''}${c.serialNumber?' · تسلسلي '+esc(c.serialNumber):''}${c.refNumber?' · مرجع '+esc(c.refNumber):''}</div>
-    ${c.merchantReply?`<div class="mut">رد المنشأة: ${esc(c.merchantReply)}</div>`:''}
+    ${(c.technicalReply||c.merchantReply)?`<div class="mut">الرد الفني: ${esc(c.technicalReply||c.merchantReply)}</div>`:''}
     <label>الحالة</label><select id="cs-${i}">${options.map(k=>
       `<option value="${esc(k)}" ${status===k?'selected':''}>${esc(claimStatus[k]||k)}</option>`).join('')}</select>
     <label>${c._source==='shared'?'رد فني يصل المستهلك فوراً':'رد فني (مطالبة يدوية — لا تصل لمستهلك)'}</label>
-    <textarea id="cr-${i}" rows="2" maxlength="2000">${esc(c.merchantReply||'')}</textarea>
+    <textarea id="cr-${i}" rows="2" maxlength="2000">${esc(c.technicalReply||c.merchantReply||'')}</textarea>
     <button class="btn ghost" onclick="saveClaim(${i})">حفظ الحالة والرد الفني</button></div>`}).join('')
     ||'<p class="mut">لا مطالبات بعد.</p>'}
 async function saveClaim(i){const c=claims[i];if(!c)return;
   if(!can('claims'))return toast('المطالبات غير متاحة لدورك الحالي.',1);
   const reply=$('cr-'+i).value.trim();
   if(reply.length>2000)return toast('الرد الفني أطول من الحد المسموح (2000 حرف).',1);
-  const path=c._source==='shared'?'merchantClaims/'+c.id:'users/'+uid+'/merchantClaims/'+c.id;
-  /* للمشتركة: الحقول الثلاثة المسموحة في قواعد v87 فقط. */
-  const patch={status:$('cs-'+i).value,merchantReply:reply,updatedAt:new Date().toISOString()};
-  if(c._source!=='shared')patch.auditLog=[...(c.auditLog||[]),auditEntry('claim_updated',patch.status)].slice(-200);
-  try{await db.doc(path).update(patch);
-  Object.assign(c,patch);renderAll();
-  toast(c._source==='shared'?'تم تحديث المطالبة ووصل الرد للمستهلك فوراً ✅':'تم تحديث المطالبة ✅')}
-  catch(err){toast('تعذر التحديث: '+err.message,1)}}
+  const status=$('cs-'+i).value;
+  try{
+    if(c._source==='shared'){
+      const res=await updateSharedClaim(c,status,reply);
+      toast(res.fallback
+        ?'تم تحديث المطالبة ووصل الرد للمستهلك، لكن بالحالة القديمة لأن قواعد v88 لم تُنشر بعد.'
+        :'تم تحديث المطالبة ووصل الرد الفني للمستهلك فوراً ✅',res.fallback?1:0);
+    }else{
+      const patch={status,technicalReply:reply,merchantReply:reply,updatedAt:new Date().toISOString(),
+        auditLog:[...(c.auditLog||[]),auditEntry('claim_updated',status)].slice(-200)};
+      await db.doc('users/'+uid+'/merchantClaims/'+c.id).update(patch);
+      Object.assign(c,patch);renderAll();
+      toast('تم تحديث المطالبة ✅');
+    }
+  }catch(err){toast('تعذر التحديث: '+err.message,1)}}
 $('claimForm').onsubmit=async e=>{e.preventDefault();
   const id='cl-'+Date.now().toString(36);
   try{await db.doc('users/'+uid+'/merchantClaims/'+id).set({id,refNumber:id.toUpperCase(),
     warrantyProduct:$('clProduct').value.trim(),invoice:$('clInvoice').value.trim(),
     serialNumber:$('clSerial').value.trim(),contactPhone:normPhone($('clPhone').value)||$('clPhone').value.trim(),
-    issueDescription:$('clDesc').value.trim(),status:'under_review',merchantId:uid,store:profile.merchantName||'',
+    issueDescription:$('clDesc').value.trim(),status:'new',merchantId:uid,store:profile.merchantName||'',
     issuedByName:session?session.name:'',issuedByStaffId:session?session.staffId:'',issuedByRole:session?session.role:'',
     auditLog:[auditEntry('claim_created','')],
     createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
