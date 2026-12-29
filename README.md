@@ -89,6 +89,27 @@
    ثبّت الـAPK على الجوال: فتح التطبيق دون شريط عنوان المتصفح يعني نجاح
    التحقق (TWA كامل الشاشة)؛ ظهور الشريط يعني خللاً في البصمة أو مكان الملف.
 
+### بناء APK تلقائياً (GitHub Actions)
+
+- `manifest.json`: الاسم «ضماني الذكي للمنشآت»، المختصر «ضماني للمنشآت»،
+  `start_url: "./"`، و`display: "standalone"`.
+- معرّف الحزمة مستقل `com.smartdhamani.merchant` في `twa-manifest.json`،
+  فيعمل بجانب تطبيق الأفراد على نفس الجهاز دون تعارض.
+- روابط قبول واتساب/QR تشير إلى رابط الأفراد العام
+  `https://smart-dhamani.github.io/smart-dhamani/?i=...` فيفتح عند المستهلك
+  في المتصفح أو تطبيق الأفراد.
+- Workflow ‏`.github/workflows/build-merchant-apk.yml` يبني APK موقّعاً
+  بـ Bubblewrap ويضيف صلاحية `android.permission.CAMERA`
+  (مع `uses-feature` كاميرا غير إلزامية) إلى `AndroidManifest.xml` المولّد
+  ليعمل مسح باركود المحل، ثم ينشره على إصدار `merchant-android-latest`
+  باسم `smart-dhamani-merchant.apk` دون حفظ أي نسخ زائدة.
+- قبل أول بناء يلزم إدخال أسرار التوقيع في GitHub Actions Secrets فقط
+  (لا مفاتيح في المستودع أبداً): `MERCHANT_KEYSTORE_BASE64`،
+  `MERCHANT_KEYSTORE_PASSWORD`، `MERCHANT_KEY_PASSWORD`
+  (الاسم المستعار في `twa-manifest.json` هو `smart-dhamani-merchant`).
+  وبعد إنشاء المفتاح تُلصق بصمته SHA-256 في `assetlinks.json` على جذر
+  النطاق كما في الخطوة 5 أعلاه حتى يفتح التطبيق كامل الشاشة دون شريط عنوان.
+
 ## المرحلة الثانية (المنشآت)
 
 - **شارة الحالة لحظياً:** الضمانات من `users/{uid}/warranties` عبر `onSnapshot`،
