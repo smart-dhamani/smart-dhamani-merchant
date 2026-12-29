@@ -231,6 +231,85 @@ video{width:100%;height:auto;border-radius:14px;background:#000}
   .print-report th,.print-report td{border:1px solid #dfe9e2;padding:6px;text-align:start;overflow-wrap:anywhere}
   .print-report th{background:#e9f4ee}
 }
+
+/* ===== Responsive: جوال / آيباد / كمبيوتر (دون تغيير الهوية أو Firebase) ===== */
+html,body{overflow-x:hidden}
+.side-brand,.side-foot,.table-head,.issue-summary,.who-people{display:none}
+.sort-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.sort-row label{margin:0}
+.sort-row select{width:auto;flex:1 1 170px;max-width:340px}
+@media screen and (min-width:768px){
+  body{padding-bottom:0}
+  body.has-sidebar{padding-right:252px}
+  main{max-width:1180px;padding:22px 26px 34px}
+  header{padding-inline:26px;min-height:64px}
+  header .brand{display:none}
+  #sessionBar{display:none!important}
+  nav#bottomNav{top:0;bottom:0;right:0;left:auto;width:252px;flex-direction:column;justify-content:flex-start;align-items:stretch;padding:18px 14px calc(16px + env(safe-area-inset-bottom));border-top:0;border-left:1px solid rgba(197,160,89,.45);background:radial-gradient(circle at 90% -10%,rgba(197,160,89,.35),transparent 45%),linear-gradient(180deg,#0A5C36,#063d24);box-shadow:-4px 0 18px rgba(6,61,36,.18);overflow-y:auto}
+  nav#bottomNav button{flex:0 0 auto;max-width:none;flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;font-weight:800;padding:9px 12px;margin:3px 0;color:#e8f3ec;text-align:right;min-height:56px}
+  nav#bottomNav button svg{width:22px;height:22px;padding:9px;box-sizing:content-box;border-radius:14px;background:linear-gradient(145deg,#eafff2,#bfe6cf);color:var(--green);box-shadow:0 5px 10px rgba(0,0,0,.22),inset 0 2px 3px rgba(255,255,255,.7),inset 0 -5px 8px rgba(10,92,54,.25)}
+  nav#bottomNav button.on{background:rgba(255,255,255,.15);color:#fff}
+  nav#bottomNav button.on svg{background:linear-gradient(145deg,#e8c987,#C5A059 60%,#96762f);color:#241a05}
+  nav#bottomNav .count-badge{top:50%;transform:translateY(-50%);inset-inline-end:12px}
+  .side-brand{display:flex;align-items:center;gap:11px;padding:2px 4px 16px;border-bottom:1px solid rgba(255,255,255,.2);margin-bottom:14px;min-width:0}
+  .side-brand img{width:54px;height:54px;flex:0 0 auto;border-radius:15px;object-fit:cover;border:2px solid var(--gold)}
+  .side-brand b{display:block;color:#fff;font-size:16px;font-weight:900;overflow-wrap:break-word}
+  .side-brand span{display:inline-block;margin-top:3px;background:rgba(197,160,89,.22);color:#f3d9a4;border:1px solid var(--gold);border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700}
+  .side-foot{display:block;margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.2)}
+  .side-session{display:block;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:13px;padding:9px 12px;font-size:13px;font-weight:800;margin-bottom:9px;overflow-wrap:break-word}
+  .side-actions{display:flex;gap:8px}
+  nav#bottomNav .side-actions button{font-size:12.5px;padding:8px 2px;min-height:46px;gap:0}
+  .side-actions button{flex:1 1 0;min-width:0;max-width:none;margin:0;padding:8px 2px;justify-content:center;text-align:center;font-size:12.5px;white-space:normal;overflow-wrap:break-word;min-height:46px;border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;border-radius:13px;font-family:inherit;font-weight:800;cursor:pointer}
+  .side-actions button:active{background:rgba(255,255,255,.24)}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .quick-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .quick-card{font-size:14.5px;padding:18px 8px 15px;min-height:118px}
+  .chip{min-height:46px;padding:10px 19px;font-size:15px}
+  .btn{min-height:52px}
+  input,select,textarea{padding:14px}
+  .chips.scroll{flex-wrap:wrap;overflow-x:visible}
+  .chips.scroll .chip{flex:0 1 auto}
+  #authView .card,#onboardView .card{max-width:580px;margin-inline:auto}
+  .modal{align-items:stretch;justify-content:flex-end}
+  .sheet{width:min(480px,92vw);max-height:none;height:100dvh;border-radius:0 22px 22px 0;padding:24px 22px calc(24px + env(safe-area-inset-bottom));box-shadow:-8px 0 30px rgba(0,0,0,.25)}
+  .who-wrap{max-width:1020px}
+  .who-cols{display:grid;grid-template-columns:1.15fr .85fr;gap:30px;align-items:start}
+  .who-people{display:block}
+  .who-people .staff-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .who-people .person-card.on{border-color:var(--gold);background:rgba(197,160,89,.28)}
+  .keypad button{height:68px}
+  .issue-summary{display:block;background:linear-gradient(180deg,#fffdf6,#f7efdd);border:1.5px dashed var(--gold);border-radius:16px;padding:14px 16px;margin-top:14px}
+  .issue-summary h3{margin:0 0 8px;font-size:15px;color:var(--green)}
+  .issue-summary .kv{padding:5px 0}
+  .issue-summary p{margin:8px 0 0}
+}
+@media screen and (min-width:1024px){
+  .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #view-home.on{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);column-gap:18px;align-items:start}
+  #view-home .stats{grid-column:1/-1}
+  #view-home .issue-cta{grid-column:1/-1}
+  #view-home .quick-title{grid-column:1;grid-row:3}
+  #view-home .quick-grid{grid-column:1;grid-row:4}
+  #view-home .recent-card{grid-column:1;grid-row:5}
+  #view-home #auditCard{grid-column:2;grid-row:3/6;margin-top:18px!important}
+  .issue-cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:26px;align-items:start}
+  .issue-col-side{position:sticky;top:96px}
+  #view-est .card{max-width:860px}
+}
+@media screen and (min-width:1024px),screen and (min-width:768px) and (orientation:landscape){
+  .table-head{display:grid;gap:12px;padding:10px 14px;background:#e9f4ee;border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;color:var(--green);font-size:13px;font-weight:900;margin-top:14px}
+  .registry-head{grid-template-columns:minmax(0,1.3fr) auto minmax(0,2fr)}
+  .claims-head{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
+  #registryList{margin-top:0!important}
+  #registryList .item{display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(0,2fr);gap:12px;align-items:center;border-radius:0;margin-bottom:0;border-top:0;padding:13px 14px}
+  #registryList .item:last-child{border-radius:0 0 14px 14px}
+  #registryList .item:hover,#claimsList .item:hover{background:#f0f7f2}
+  .claim-info,.claim-edit{min-width:0}
+  .claim-steps{flex-wrap:wrap}
+  .claim-steps span{flex:1 1 72px}
+  #claimsList .item.claim-item{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px;border-radius:0;margin-bottom:0;border-top:0;padding:15px 16px}
+  #claimsList .item.claim-item:last-child{border-radius:0 0 14px 14px}
+}
 </style>
 </head>
 <body>
@@ -323,7 +402,7 @@ video{width:100%;height:auto;border-radius:14px;background:#000}
     <button type="button" class="quick-card" data-perm="staff" onclick="go('est')"><span class="s3d slate"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16.5 15.2c2 .2 3.5 1.6 4 4.3"/></svg></span>الموظفون والكاشير</button>
     <button type="button" class="quick-card" data-perm="claims" onclick="go('claims')"><span class="s3d mint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h11A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M9 6V5a3 3 0 0 1 6 0v1"/><path d="m14.5 10.5 2.5-2.5M10 15l4.5-4.5"/></svg></span>إدارة المطالبات<span class="count-badge" id="quickClaimsBadge">0</span></button>
   </div>
-  <div class="card" style="margin-top:14px"><div class="section-head"><h2>آخر الضمانات الصادرة</h2><button type="button" class="view-all" onclick="go('registry')">عرض الكل</button></div><div id="recentList"><p class="mut">جارٍ التحميل…</p></div></div>
+  <div class="card recent-card" style="margin-top:14px"><div class="section-head"><h2>آخر الضمانات الصادرة</h2><button type="button" class="view-all" onclick="go('registry')">عرض الكل</button></div><div id="recentList"><p class="mut">جارٍ التحميل…</p></div></div>
 </section>
 
 <!-- ISSUE -->
@@ -331,6 +410,7 @@ video{width:100%;height:auto;border-radius:14px;background:#000}
   <div class="card"><h2>إصدار ضمان جديد</h2>
   <form id="issueForm">
     <div class="quick-toggle"><div>وضع الإصدار السريع<small>يطوي الحقول الاختيارية (الماركة، التسلسلي، الفئة، السعر، الشروط)</small></div><input type="checkbox" class="switch" id="quickMode" checked></div>
+    <div class="issue-cols"><div class="issue-col">
     <label>رقم الفاتورة * (يُولَّد تلقائياً وقابل للتعديل)</label><input id="isInvoice" required>
     <label>قوالب سريعة (Quick Presets)</label>
     <div class="tpl-row" id="tplRow"></div>
@@ -352,6 +432,8 @@ video{width:100%;height:auto;border-radius:14px;background:#000}
     <input id="isMonthsCustom" class="hidden" type="number" min="1" max="120" placeholder="عدد الأشهر" style="margin-top:10px">
     <label>رقم جوال العميل السعودي *</label><input id="isPhone" required placeholder="05xxxxxxxx" inputmode="tel">
     <div class="opt-field"><label>شروط الضمان</label><textarea id="isTerms" rows="3"></textarea></div>
+    </div><div class="issue-col issue-col-side">
+    <div class="issue-summary" id="issueSummary" aria-live="polite"></div>
     <label>خيارات إرسال الضمان للعميل (للاستخدام لمرة واحدة)</label>
     <div class="send-grid" id="sendGrid">
       <button type="button" class="send-opt on" data-send="whatsapp"><span class="s3d sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 0 0-7.3 12.8L3.5 20.5l4.3-1.1A8.5 8.5 0 1 0 12 3.5z"/><path d="M9 9.5c.5 2.5 3 5 5.5 5.5l1-1.5-2.5-1-1 .8a6.5 6.5 0 0 1-1.7-1.7l.8-1-1-2.5z"/></svg></span>إرسال واتساب</button>
@@ -361,6 +443,7 @@ video{width:100%;height:auto;border-radius:14px;background:#000}
     </div>
     <p class="mut" id="sendHint">بعد الإصدار يظهر QR ورابط القبول وزر واتساب لرقم العميل.</p>
     <button class="btn" id="issueBtn">إصدار الضمان وتوليد QR</button>
+    </div></div>
   </form></div>
 </section>
 
@@ -374,12 +457,13 @@ video{width:100%;height:auto;border-radius:14px;background:#000}
       <button class="chip" data-f="expired">منتهي</button><button class="chip" data-f="transferred">منقول</button>
       <button class="chip" data-f="rejected">مرفوض / ملغى</button>
     </div>
+    <div class="sort-row"><label for="registrySort">ترتيب السجل</label><select id="registrySort" onchange="regSort=this.value;renderRegistry()"><option value="new">الأحدث إصداراً</option><option value="expiry">الأقرب انتهاءً</option><option value="product">اسم المنتج</option></select></div>
     <p class="mut" id="registryCount"></p>
     <div class="export-row" data-perm="export">
       <button type="button" class="btn ghost" onclick="exportCsv('warranties')">تصدير CSV — ضمانات</button>
       <button type="button" class="btn ghost" onclick="exportPdf('warranties')">تصدير PDF — ضمانات</button>
     </div>
-    <div id="registryList" style="margin-top:14px"></div>
+    <div class="table-head registry-head"><span>المنتج</span><span>الحالة</span><span>تفاصيل الفاتورة والعميل</span></div><div id="registryList" style="margin-top:14px"></div>
   </div>
 </section>
 
@@ -391,6 +475,9 @@ video{width:100%;height:auto;border-radius:14px;background:#000}
       <button type="button" class="btn ghost" onclick="exportCsv('claims')">تصدير CSV — مطالبات</button>
       <button type="button" class="btn ghost" onclick="exportPdf('claims')">تصدير PDF — مطالبات</button>
     </div>
+    <input id="claimsSearch" placeholder="بحث فوري: منتج / فاتورة / سيريال / جوال / وصف" oninput="claimQuery=this.value;renderClaims()">
+    <div class="sort-row"><label for="claimsSort">ترتيب المطالبات</label><select id="claimsSort" onchange="claimSort=this.value;renderClaims()"><option value="new">الأحدث</option><option value="status">حسب الحالة</option><option value="product">اسم المنتج</option></select></div>
+    <div class="table-head claims-head"><span>المطالبة والعميل</span><span>الحالة والرد الفني</span></div>
     <div id="claimsList"></div>
     <button class="btn ghost" onclick="document.getElementById('claimForm').classList.toggle('hidden')">+ تسجيل مطالبة واردة</button>
     <form id="claimForm" class="hidden">
@@ -483,11 +570,13 @@ video{width:100%;height:auto;border-radius:14px;background:#000}
   <div class="who-wrap" id="whoContent"></div>
 </div>
 <nav id="bottomNav" class="hidden">
+  <div class="side-brand"><img src="icon-192.png" alt="شعار ضماني الذكي للمنشآت"><div><b id="sideStoreName">ضماني الذكي للمنشآت</b><span>بوابة المنشآت المعتمدة</span></div></div>
   <button data-v="home" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/></svg>الرئيسية</button>
   <button data-v="issue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>إصدار ضمان</button>
   <button data-v="registry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2.5h8A1.5 1.5 0 0 1 20.5 10v8A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18z"/></svg>السجل</button>
   <button data-v="claims" data-perm="claims"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5-3.8l-2.7 2.7 1 2.6 2.6-1a4 4 0 0 1-5.2 4.6L7 19.8a2 2 0 0 1-2.8-2.8l8.2-8.2a4 4 0 0 1 2.1-2.3z"/></svg>المطالبات<span class="count-badge" id="claimsBadge">0</span></button>
   <button data-v="est" data-perm="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10 5.5 4h13L20 10"/><path d="M4 10a2.7 2.7 0 0 0 5.3 0A2.7 2.7 0 0 0 14.7 10 2.7 2.7 0 0 0 20 10"/><path d="M5.5 13v7h13v-7"/><path d="M9.5 20v-4.5h5V20"/></svg>المنشأة</button>
+  <div class="side-foot"><span class="side-session" id="sideSessionBadge">الجلسة النشطة</span><div class="side-actions"><button type="button" onclick="lockDevice()">قفل سريع</button><button type="button" onclick="lockDevice()">تبديل المستخدم</button></div></div>
 </nav>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -521,6 +610,7 @@ const auth = firebase.auth(), db = firebase.firestore();
 const CONSUMER_BASE = 'https://smart-dhamani.github.io/smart-dhamani/';
 let uid=null, profile=null, warranties=[], claims=[], manualClaims=[], sharedClaims=[], unsubs=[], durMonths=12, filter='all';
 let session=null, staffList=[], ownerPinRec=null, staffMode='merchants', sendChannel='whatsapp', lastSyncAt=null;
+let regSort='new', claimSort='new', claimQuery='';
 let quickPresets=[], invoiceCounter={year:0,seq:0}, notifMeta={baselineAt:0,readIds:[]}, notifMetaLoaded=false;
 const transferUnsubs=new Map(); let dataUnsubs=[], profileUnsub=null, idleTimer=null, pinFlow=null;
 const ROLE_LABEL={owner:'مالك المنشأة',supervisor:'مشرف',support:'دعم',cashier:'كاشير'};
@@ -575,9 +665,11 @@ function applyRoleUI(){
   document.querySelectorAll('[data-perm]').forEach(el=>{el.style.display=can(el.dataset.perm)?'':'none'});
   const bar=$('sessionBar');
   if(session){$('sessionBadge').textContent='المستخدم الحالي: '+session.name+' · '+ROLE_LABEL[session.role];
+    $('sideSessionBadge').textContent='الجلسة النشطة: '+session.name+' · '+ROLE_LABEL[session.role];
+    $('sideStoreName').textContent=(profile&&profile.merchantName)||'ضماني الذكي للمنشآت';
     bar.classList.remove('hidden')}
   else bar.classList.add('hidden')}
-document.querySelectorAll('#bottomNav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+document.querySelectorAll('#bottomNav button[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
 function headerAccount(){if(uid&&!session){showWho();return}if(uid)go('est');else{$('authView').scrollIntoView({behavior:'smooth'});toast('سجّل دخول منشأتك أولاً.')}}
 function headerClaims(){openNotifications()}
 function setBadge(id,n){const el=$(id);if(!el)return;el.textContent=n>99?'99+':n;el.classList.toggle('show',n>0)}
@@ -608,7 +700,7 @@ auth.onAuthStateChanged(async user=>{
   quickPresets=[];invoiceCounter={year:0,seq:0};notifMeta={baselineAt:0,readIds:[]};notifMetaLoaded=false;
   if(!user){session=null;$('whoView').classList.remove('on');applyRoleUI();
     $('authView').classList.remove('hidden');$('onboardView').classList.add('hidden');
-    $('appView').classList.add('hidden');$('bottomNav').classList.add('hidden');return}
+    $('appView').classList.add('hidden');$('bottomNav').classList.add('hidden');document.body.classList.remove('has-sidebar');return}
   try{const snap=await db.doc('users/'+uid).get();profile=snap.exists?snap.data():null;
     if(profile&&profile.role&&profile.role!=='merchant'){toast('هذا حساب أفراد، استخدم حساب منشأة للدخول هنا.',1);await auth.signOut();return}
     if(!profile){profile={role:'merchant',merchantId:uid,merchantName:'',merchantCR:'',email:user.email||''};
@@ -619,7 +711,7 @@ auth.onAuthStateChanged(async user=>{
   profileUnsub=db.doc('users/'+uid).onSnapshot(s=>{if(s.exists){profile=s.data();fillEst()}});
   await loadStaff();
   if(needsOnboarding()){showOnboarding();startIdleWatch();return}
-  $('onboardView').classList.add('hidden');$('appView').classList.remove('hidden');$('bottomNav').classList.remove('hidden');
+  $('onboardView').classList.add('hidden');$('appView').classList.remove('hidden');$('bottomNav').classList.remove('hidden');document.body.classList.add('has-sidebar');
   restoreSession();
   if(profile.autoSync===false){await fetchAll(false)}else startDataListeners();
   if(!session)showWho();else{applyRoleUI();go('home')}
@@ -629,7 +721,7 @@ function needsOnboarding(){
   return !profile||!String(profile.merchantName||'').trim()||!String(profile.merchantCR||'').trim()
     ||!String(profile.activity||'').trim()||!(ownerPinRec&&ownerPinRec.pinHash)}
 function showOnboarding(){
-  $('appView').classList.add('hidden');$('bottomNav').classList.add('hidden');$('whoView').classList.remove('on');
+  $('appView').classList.add('hidden');$('bottomNav').classList.add('hidden');document.body.classList.remove('has-sidebar');$('whoView').classList.remove('on');
   $('obName').value=(profile&&profile.merchantName)||'';$('obCR').value=(profile&&profile.merchantCR)||'';
   if(profile&&profile.activity)$('obActivity').value=profile.activity;
   $('obPhone').value=(profile&&profile.phone)||'';
@@ -652,7 +744,7 @@ $('onboardForm').onsubmit=async e=>{e.preventDefault();
     profile={...profile,merchantName:$('obName').value.trim(),merchantCR:$('obCR').value.trim(),
       activity:$('obActivity').value,...(phone?{phone}:{})};
     if(needPin)await saveOwnerPin(pin);
-    $('onboardView').classList.add('hidden');$('appView').classList.remove('hidden');$('bottomNav').classList.remove('hidden');
+    $('onboardView').classList.add('hidden');$('appView').classList.remove('hidden');$('bottomNav').classList.remove('hidden');document.body.classList.add('has-sidebar');
     fillEst();applyDefaults();
     if(profile.autoSync===false){await fetchAll(false)}else startDataListeners();
     restoreSession();
@@ -937,6 +1029,7 @@ function renderRegistry(){const q=$('searchBox').value.trim().toLowerCase();
       w.shortCode,w.claimCode,w.issuedByName,w.issuedByStaffId,w.store,wState(w)[1]]
       .map(v=>String(v||'').toLowerCase()).join(' ');
     return hay.includes(q)||(qDigits.length>=3&&String(w.consumerPhone||'').replace(/\D/g,'').includes(qDigits))});
+  list.sort((a,b)=>regSort==='expiry'?expiry(a)-expiry(b):regSort==='product'?String(a.product||'').localeCompare(String(b.product||''),'ar'):String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
   $('registryCount').textContent='النتائج: '+list.length+' من '+warranties.length;
   $('registryList').innerHTML=list.map(itemHtml).join('')||'<p class="mut">لا نتائج مطابقة.</p>'}
 const BUILTIN_PRESETS=[
@@ -1011,7 +1104,7 @@ function nextInvoiceNumber(){
 function suggestInvoice(){
   const input=$('isInvoice');if(!input)return;
   if(input.dataset.manual==='1'&&input.value.trim())return;
-  const next=nextInvoiceNumber();input.value=next;input.dataset.autoValue=next;delete input.dataset.manual}
+  const next=nextInvoiceNumber();input.value=next;input.dataset.autoValue=next;delete input.dataset.manual;if(typeof updateIssueSummary==='function')updateIssueSummary()}
 $('isInvoice').addEventListener('input',e=>{
   if(e.target.value.trim()===e.target.dataset.autoValue)delete e.target.dataset.manual;
   else e.target.dataset.manual='1'});
@@ -1465,7 +1558,10 @@ function claimTime(c){const v=c.createdAt||c.updatedAt;
 function mergeClaims(){claims=[...sharedClaims,...manualClaims]
   .sort((a,b)=>claimTime(b)-claimTime(a))}
 function renderClaims(){
-  $('claimsList').innerHTML=claims.map((c,i)=>{
+  const cq=claimQuery.trim().toLowerCase();
+  const rows=claims.map((c,i)=>({c,i})).filter(({c})=>!cq||[c.warrantyProduct,c.product,c.productName,c.invoice,c.invoiceNumber,c.serialNumber,c.customerPhone,c.consumerPhone,c.phone,c.issueDescription,c.description,c.refNumber].map(v=>String(v||'').toLowerCase()).join(' ').includes(cq));
+  rows.sort((x,y)=>claimSort==='status'?claimStage(x.c.status)-claimStage(y.c.status):claimSort==='product'?String(x.c.warrantyProduct||x.c.product||'').localeCompare(String(y.c.warrantyProduct||y.c.product||''),'ar'):claimTime(y.c)-claimTime(x.c));
+  $('claimsList').innerHTML=rows.map(({c,i})=>{
     const rawStatus=c.status||'new';
     const status=normalizeClaimStatus(rawStatus);
     const options=status==='rejected'?[...claimStatusOptions,'rejected']:claimStatusOptions;
@@ -1473,7 +1569,7 @@ function renderClaims(){
     const customerPhone=c.contactPhone||c.customerPhone||c.consumerPhone||c.phone||'';
     const invoice=c.invoice||c.invoiceNumber||'';
     const description=c.issueDescription||c.description||c.details||c.message||'';
-    return `<div class="item" style="cursor:default">
+    return `<div class="item claim-item" style="cursor:default"><div class="claim-info">
     <b>${esc(c.warrantyProduct||c.product||c.productName||'مطالبة')}</b>
     <span class="pill ${status==='closed'||status==='rejected'?'tr':'pend'}">${esc(claimStatus[rawStatus]||claimStatus[status]||rawStatus)}</span>
     <span class="pill">${c._source==='shared'?'واردة من العميل':'مسجلة يدوياً'}</span>
@@ -1482,11 +1578,11 @@ function renderClaims(){
     ${(customerName||customerPhone)?`<div class="mut">العميل: ${esc(customerName)}${customerName&&customerPhone?' · ':''}${customerPhone?`<span dir="ltr">${esc(customerPhone)}</span>`:''}</div>`:''}
     <div class="mut">${esc(description)}${invoice?' · فاتورة '+esc(invoice):''}${c.serialNumber?' · تسلسلي '+esc(c.serialNumber):''}${c.refNumber?' · مرجع '+esc(c.refNumber):''}</div>
     ${(c.technicalReply||c.merchantReply)?`<div class="mut">الرد الفني: ${esc(c.technicalReply||c.merchantReply)}</div>`:''}
-    <label>الحالة</label><select id="cs-${i}">${options.map(k=>
+    </div><div class="claim-edit"><label>الحالة</label><select id="cs-${i}">${options.map(k=>
       `<option value="${esc(k)}" ${status===k?'selected':''}>${esc(claimStatus[k]||k)}</option>`).join('')}</select>
     <label>${c._source==='shared'?'رد فني يصل المستهلك فوراً':'رد فني (مطالبة يدوية — لا تصل لمستهلك)'}</label>
     <textarea id="cr-${i}" rows="2" maxlength="2000">${esc(c.technicalReply||c.merchantReply||'')}</textarea>
-    <button class="btn ghost" onclick="saveClaim(${i})">حفظ الحالة والرد الفني</button></div>`}).join('')
+    <button class="btn ghost" onclick="saveClaim(${i})">حفظ الحالة والرد الفني</button></div></div>`}).join('')
     ||'<p class="mut">لا مطالبات بعد.</p>'}
 async function saveClaim(i){const c=claims[i];if(!c)return;
   if(!can('claims'))return toast('المطالبات غير متاحة لدورك الحالي.',1);
@@ -1717,11 +1813,17 @@ function pickPerson(id){
   renderPinPad(person.name,'أدخل رمز PIN من 4 أرقام · '+ROLE_LABEL[person.role]);
 }
 function renderPinPad(title,sub){
+  const people=[ownerPerson(),...activeStaff()];
   $('whoContent').innerHTML=`<h2>${esc(title)}</h2><p class="sub">${esc(sub)}</p>
-    <div class="pin-dots">${[0,1,2,3].map(i=>`<i class="${pinFlow.entered.length>i?'full':''}"></i>`).join('')}</div>
+    <div class="who-cols"><div class="who-people"><div class="staff-grid">${people.map(person=>`
+      <button type="button" class="person-card ${pinFlow.person.id===person.id?'on':''}" onclick="pickPerson('${esc(person.id)}')">
+        <span class="avatar">${esc((person.name||'؟').trim().charAt(0))}</span>
+        <b>${esc(person.name)}</b><span>${esc(ROLE_LABEL[person.role]||person.role)}</span>
+      </button>`).join('')}</div></div>
+    <div class="who-pad"><div class="pin-dots">${[0,1,2,3].map(i=>`<i class="${pinFlow.entered.length>i?'full':''}"></i>`).join('')}</div>
     <div class="keypad">${['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>
       k?`<button type="button" onclick="pinKey('${k}')">${k}</button>`:'<span></span>').join('')}</div>
-    <button type="button" class="who-link" onclick="showWho()">رجوع لاختيار المستخدم</button>`;
+    <button type="button" class="who-link" onclick="showWho()">رجوع لاختيار المستخدم</button></div></div>`;
   $('whoView').classList.add('on');
 }
 async function pinKey(k){
@@ -1913,6 +2015,29 @@ function supportWhatsApp(){
   /* لم يُزوَّد رقم واتساب دعم في المهمة ولا في المستودع، فلا يُخترع رقم. */
   copyText('info.smartdhamani@gmail.com','بريد الدعم');
   toast('رقم واتساب الدعم غير مضاف بعد؛ نُسخ بريد الدعم info.smartdhamani@gmail.com',1)}
+function updateIssueSummary(){
+  const el=$('issueSummary');if(!el)return;
+  const months=durMonths||Math.min(120,Math.max(1,+$('isMonthsCustom').value||12));
+  const row=(k,v)=>`<div class="kv"><span>${k}</span><b>${esc(v||'—')}</b></div>`;
+  el.innerHTML='<h3>ملخص الضمان قبل الإصدار</h3>'
+    +row('المنتج',$('isProduct').value.trim())+row('الماركة',$('isBrand').value.trim())
+    +row('رقم الفاتورة',$('isInvoice').value.trim())
+    +row('السعر',$('isPrice').value.trim()?$('isPrice').value.trim()+' ر.س':'')
+    +row('مدة الضمان',months+' شهراً')+row('جوال العميل',$('isPhone').value.trim())
+    +'<p class="mut">بعد الإصدار يظهر باركود QR ورابط القبول هنا في نافذة التسليم.</p>'}
+['input','change'].forEach(ev=>$('issueForm').addEventListener(ev,updateIssueSummary));
+$('durChips').addEventListener('click',()=>setTimeout(updateIssueSummary,0));
+$('tplRow').addEventListener('click',()=>setTimeout(updateIssueSummary,0));
+updateIssueSummary();
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if($('scanModal').classList.contains('on'))closeScanner();
+    else if($('modal').classList.contains('on'))closeSheet();
+    return}
+  if($('whoView').classList.contains('on')&&pinFlow){
+    if(/^[0-9]$/.test(e.key))pinKey(e.key);
+    else if(e.key==='Backspace')pinKey('⌫');
+    else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
