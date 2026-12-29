@@ -1,0 +1,15 @@
+{
+  "name": "ضماني الذكي للمنشآت",
+  "short_name": "ضماني للمنشآت",
+  "description": "بوابة المنشآت المعتمدة — إصدار وإدارة الضمانات الإلكترونية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#0A5C36",
+  "theme_color": "#0A5C36",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
