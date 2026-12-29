@@ -1059,6 +1059,7 @@ async function uniqueShortCode(){
    One-time use is enforced by the consumer claim transaction
    (claimed=false -> true once); the merchant mirrors tokenUsed and
    deletes the twin link the moment either code is claimed. */
+function cleanWarrantyDoc(w){const o={...w};Object.keys(o).forEach(k=>{if(o[k]===undefined||o[k]===null||o[k]==='')delete o[k]});return o}
 async function publishLink(w){
   const now=new Date(), exp=new Date(now.getTime()+24*3600*1000);
   const snap={...w};Object.keys(snap).forEach(k=>{if(snap[k]===undefined||snap[k]===null||snap[k]==='')delete snap[k]});
@@ -1106,7 +1107,7 @@ $('issueForm').onsubmit=async e=>{e.preventDefault();
       consumerAcceptanceStatus:'pending_acceptance',ownerId:uid,merchantId:uid,
       createdAt:new Date().toISOString()};
     w.auditLog[0].details=w.claimCode;
-    await db.doc('users/'+uid+'/warranties/'+id).set(w);
+    await db.doc('users/'+uid+'/warranties/'+id).set(cleanWarrantyDoc(w));
     const url=await publishLink(w);
     reserveInvoiceSeq(w.invoice).catch(()=>{});
     if(!warranties.some(x=>x.id===w.id)){warranties.unshift(w);renderAll()}
@@ -1218,7 +1219,7 @@ async function saveEditPending(id){
     delete nw.publicVerifyToken;delete nw.publicVerifyCreatedAt;
     delete nw.consumerDecisionAt;delete nw.claimedAt;delete nw.consumerRejectionReason;
     delete nw.acceptedBy;delete nw.acceptedPhoneNormalized;delete nw.claimChannel;delete nw.acceptedAt;
-    await db.doc('users/'+uid+'/warranties/'+newId).set(nw);
+    await db.doc('users/'+uid+'/warranties/'+newId).set(cleanWarrantyDoc(nw));
     [old.claimCode,old.shortCode].filter(Boolean).forEach(code=>db.doc('transfers/'+code).delete().catch(()=>{}));
     await db.doc('users/'+uid+'/warranties/'+id).delete().catch(()=>{});
     warranties=warranties.filter(x=>x.id!==id);warranties.unshift(nw);renderAll();
