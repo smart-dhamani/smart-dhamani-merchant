@@ -310,6 +310,23 @@ html,body{overflow-x:hidden}
   #claimsList .item.claim-item{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px;border-radius:0;margin-bottom:0;border-top:0;padding:15px 16px}
   #claimsList .item.claim-item:last-child{border-radius:0 0 14px 14px}
 }
+
+/* ===== العملاء والعروض ===== */
+.pill.gold{background:#f7ecd2;color:#7a5c14}.pill.warn{background:#fdeeda;color:#9a5b00}
+.cust-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.cust-actions .btn{flex:1 1 130px;padding:10px}
+.offer-code{font-family:ui-monospace,monospace;font-weight:900;letter-spacing:1px;color:var(--green);background:#e9f4ee;border:1px dashed var(--gold);border-radius:10px;padding:2px 10px}
+@media screen and (min-width:1024px),screen and (min-width:768px) and (orientation:landscape){
+  .customers-head{grid-template-columns:minmax(0,1.2fr) auto minmax(0,1.6fr)}
+  #customersList{margin-top:0!important}
+  #customersList .item{display:grid;grid-template-columns:minmax(0,1.2fr) auto minmax(0,1.6fr);gap:12px;align-items:center;border-radius:0;margin-bottom:0;border-top:0;padding:13px 14px}
+  #customersList .item:last-child{border-radius:0 0 14px 14px}
+  #customersList .item:hover,#offersList .item:hover{background:#f0f7f2}
+  .offers-head{grid-template-columns:minmax(0,1.4fr) auto minmax(0,1.2fr)}
+  #offersList{margin-top:0!important}
+  #offersList .item{display:grid;grid-template-columns:minmax(0,1.4fr) auto minmax(0,1.2fr);gap:12px;align-items:center;border-radius:0;margin-bottom:0;border-top:0;padding:13px 14px}
+  #offersList .item:last-child{border-radius:0 0 14px 14px}
+}
 </style>
 </head>
 <body>
@@ -401,6 +418,8 @@ html,body{overflow-x:hidden}
     <button type="button" class="quick-card" data-perm="settings" onclick="go('est')"><span class="s3d gold"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span>إعدادات المنشأة</button>
     <button type="button" class="quick-card" data-perm="staff" onclick="go('est')"><span class="s3d slate"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16.5 15.2c2 .2 3.5 1.6 4 4.3"/></svg></span>الموظفون والكاشير</button>
     <button type="button" class="quick-card" data-perm="claims" onclick="go('claims')"><span class="s3d mint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h11A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M9 6V5a3 3 0 0 1 6 0v1"/><path d="m14.5 10.5 2.5-2.5M10 15l4.5-4.5"/></svg></span>إدارة المطالبات<span class="count-badge" id="quickClaimsBadge">0</span></button>
+    <button type="button" class="quick-card" onclick="go('customers')"><span class="s3d mint"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16.5 15.2c2 .2 3.5 1.6 4 4.3"/></svg></span>العملاء<span class="count-badge" id="quickCustomersBadge">0</span></button>
+    <button type="button" class="quick-card" onclick="go('offers')"><span class="s3d gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1.8"/></svg></span>العروض والخصومات<span class="count-badge" id="quickOffersBadge">0</span></button>
   </div>
   <div class="card recent-card" style="margin-top:14px"><div class="section-head"><h2>آخر الضمانات الصادرة</h2><button type="button" class="view-all" onclick="go('registry')">عرض الكل</button></div><div id="recentList"><p class="mut">جارٍ التحميل…</p></div></div>
 </section>
@@ -464,6 +483,37 @@ html,body{overflow-x:hidden}
       <button type="button" class="btn ghost" onclick="exportPdf('warranties')">تصدير PDF — ضمانات</button>
     </div>
     <div class="table-head registry-head"><span>المنتج</span><span>الحالة</span><span>تفاصيل الفاتورة والعميل</span></div><div id="registryList" style="margin-top:14px"></div>
+  </div>
+</section>
+
+<!-- CUSTOMERS -->
+<section class="view" id="view-customers">
+  <div class="card"><div class="section-head"><h2>عملاء المنشأة</h2><button type="button" class="btn gold" style="width:auto;padding:9px 16px" data-perm="offers" onclick="openOfferForm()">+ إنشاء عرض جديد</button></div>
+    <p class="mut" id="customersHint">يُجمَّع العملاء تلقائياً من الضمانات الصادرة والمقبولة، دون إدخال يدوي.</p>
+    <input id="customerSearch" placeholder="بحث فوري: اسم العميل أو رقم الجوال" oninput="custQuery=this.value;renderCustomers()">
+    <div class="chips scroll" id="customerChips">
+      <button class="chip on" data-cf="all">الكل</button><button class="chip" data-cf="top">الأكثر شراءً</button>
+      <button class="chip" data-cf="expiring">ضماناتهم تنتهي قريباً</button>
+    </div>
+    <p class="mut" id="customersCount"></p>
+    <div class="table-head customers-head"><span>العميل</span><span>الحالة</span><span>المشتريات والضمانات</span></div>
+    <div id="customersList" style="margin-top:14px"></div>
+  </div>
+</section>
+
+<!-- OFFERS -->
+<section class="view" id="view-offers">
+  <div class="card"><div class="section-head"><h2>العروض والخصومات</h2><button type="button" class="btn gold" style="width:auto;padding:9px 16px" data-perm="offers" onclick="openOfferForm()">+ إنشاء عرض جديد</button></div>
+    <p class="mut">تصل العروض النشطة لعملائك في تطبيق «ضماني الذكي» للأفراد عند فتحه، ويمكن إرسالها واتساب أيضاً.</p>
+    <div class="card" style="background:#fbfdfc;margin:12px 0">
+      <b>تطبيق كود خصم عند البيع</b>
+      <div class="row" style="margin-top:8px"><input id="applyCodeInput" placeholder="أدخل كود الخصم (مثال DHM15)" style="text-transform:uppercase">
+      <button type="button" class="btn" style="width:auto;padding:10px 18px" onclick="applyOfferCode()">تحقق وتطبيق</button></div>
+      <p class="mut" id="applyCodeResult"></p>
+    </div>
+    <p class="mut" id="offersCount"></p>
+    <div class="table-head offers-head"><span>العرض</span><span>الحالة</span><span>الكود والانتهاء والاستهداف</span></div>
+    <div id="offersList" style="margin-top:14px"></div>
   </div>
 </section>
 
@@ -574,6 +624,8 @@ html,body{overflow-x:hidden}
   <button data-v="home" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/></svg>الرئيسية</button>
   <button data-v="issue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>إصدار ضمان</button>
   <button data-v="registry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2.5h8A1.5 1.5 0 0 1 20.5 10v8A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18z"/></svg>السجل</button>
+  <button data-v="customers"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16.5 15.2c2 .2 3.5 1.6 4 4.3"/></svg>العملاء</button>
+  <button data-v="offers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1.8"/></svg>العروض</button>
   <button data-v="claims" data-perm="claims"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5-3.8l-2.7 2.7 1 2.6 2.6-1a4 4 0 0 1-5.2 4.6L7 19.8a2 2 0 0 1-2.8-2.8l8.2-8.2a4 4 0 0 1 2.1-2.3z"/></svg>المطالبات<span class="count-badge" id="claimsBadge">0</span></button>
   <button data-v="est" data-perm="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10 5.5 4h13L20 10"/><path d="M4 10a2.7 2.7 0 0 0 5.3 0A2.7 2.7 0 0 0 14.7 10 2.7 2.7 0 0 0 20 10"/><path d="M5.5 13v7h13v-7"/><path d="M9.5 20v-4.5h5V20"/></svg>المنشأة</button>
   <div class="side-foot"><span class="side-session" id="sideSessionBadge">الجلسة النشطة</span><div class="side-actions"><button type="button" onclick="lockDevice()">قفل سريع</button><button type="button" onclick="lockDevice()">تبديل المستخدم</button></div></div>
@@ -611,13 +663,14 @@ const CONSUMER_BASE = 'https://smart-dhamani.github.io/smart-dhamani/';
 let uid=null, profile=null, warranties=[], claims=[], manualClaims=[], sharedClaims=[], unsubs=[], durMonths=12, filter='all';
 let session=null, staffList=[], ownerPinRec=null, staffMode='merchants', sendChannel='whatsapp', lastSyncAt=null;
 let regSort='new', claimSort='new', claimQuery='';
+let custQuery='', custFilter='all', offers=[], customersMode='merchants', custSyncTimer=null, custSyncSig='';
 let quickPresets=[], invoiceCounter={year:0,seq:0}, notifMeta={baselineAt:0,readIds:[]}, notifMetaLoaded=false;
 const transferUnsubs=new Map(); let dataUnsubs=[], profileUnsub=null, idleTimer=null, pinFlow=null;
 const ROLE_LABEL={owner:'مالك المنشأة',supervisor:'مشرف',support:'دعم',cashier:'كاشير'};
-const PERMS={cashier:['issue','scan','registry','qr','whatsapp'],
-  support:['issue','scan','registry','qr','whatsapp','claims','notes'],
-  supervisor:['issue','scan','registry','qr','whatsapp','claims','notes','stats','audit','verify'],
-  owner:['issue','scan','registry','qr','whatsapp','claims','notes','stats','audit','settings','staff','delete','password','export','staffStats','verify']};
+const PERMS={cashier:['issue','scan','registry','qr','whatsapp','customersView','offerApply'],
+  support:['issue','scan','registry','qr','whatsapp','claims','notes','customersView','offerApply'],
+  supervisor:['issue','scan','registry','qr','whatsapp','claims','notes','stats','audit','verify','customers','offers','offerApply'],
+  owner:['issue','scan','registry','qr','whatsapp','claims','notes','stats','audit','settings','staff','delete','password','export','staffStats','verify','customers','offers','offerApply']};
 function can(perm){return !!session&&(PERMS[session.role]||[]).includes(perm)}
 const AUDIT_LABEL={issued_link_accepted:'تم قبول الضمان الصادر من التاجر',warranty_issued:'تم إصدار الضمان من المنشأة',
   warranty_transferred:'تم نقل الضمان لمشترٍ جديد',transfer_accepted:'تم قبول نقل الضمان',
@@ -756,6 +809,9 @@ function startDataListeners(){
   dataUnsubs.push(db.collection('users/'+uid+'/warranties').onSnapshot(s=>{warranties=s.docs.map(d=>({id:d.id,...d.data()}))
     .sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));watchPendingTransfers();renderAll()},
     err=>toast('تعذر جلب الضمانات: '+err.message,1)));
+  dataUnsubs.push(db.collection('offers').where('merchantUid','==',uid).onSnapshot(s=>{
+    offers=s.docs.map(d=>({id:d.id,...d.data()}))
+      .sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));renderOffers()},()=>{}));
   dataUnsubs.push(db.collection('users/'+uid+'/merchantClaims').onSnapshot(s=>{
     manualClaims=s.docs.map(d=>({id:d.id,...d.data(),_source:'manual'}));mergeClaims();renderAll()},
     err=>toast('تعذر جلب المطالبات المسجلة يدوياً: '+err.message,1)));
@@ -965,7 +1021,7 @@ function renderAll(){
   setBadge('bellBadge',unreadNotifCount());setBadge('quickClaimsBadge',openClaims);
   $('stTransferred').textContent=warranties.filter(w=>isAcceptedW(w)).length;
   $('recentList').innerHTML=warranties.slice(0,5).map(itemHtml).join('')||`<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M12 10.2l3 1.1v2.2c0 2-1.3 3.4-3 4.2-1.7-.8-3-2.2-3-4.2v-2.2z"/><path d="m10.8 13.7 1 1 1.7-2"/></svg></div><p>لا ضمانات صادرة بعد.<br>أصدر أول ضمان لعميلك في ثوانٍ.</p><button type="button" class="btn gold" onclick="go('issue')">إصدار أول ضمان</button></div>`;
-  renderRegistry();renderClaims();renderAuditHome();renderStaffStats();suggestInvoice();applyRoleUI();
+  renderRegistry();renderClaims();renderAuditHome();renderStaffStats();renderCustomers();renderOffers();suggestInvoice();applyRoleUI();
 }
 function renderStaffStats(){
   const el=$('staffStatsList');if(!el)return;
@@ -2039,6 +2095,222 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Backspace')pinKey('⌫');
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ===== العملاء والعروض والخصومات ===== */
+function buildCustomers(){
+  const map=new Map();
+  warranties.forEach(w=>{
+    const phone=normPhone(w.consumerPhone);if(!phone)return;
+    if(['rejected','cancelled'].includes(wState(w)[0]))return;
+    if(!map.has(phone))map.set(phone,{phone,name:'',items:[],total:0,hasPrice:false,lastPurchase:'',expiringSoon:false});
+    const c=map.get(phone);c.items.push(w);
+    const nm=(w.consumerName||w.customerName||'').trim();if(nm&&!c.name)c.name=nm;
+    const price=parseFloat(w.price);if(!isNaN(price)&&price>0){c.total+=price;c.hasPrice=true}
+    const pur=String(w.purchase||w.createdAt||'').slice(0,10);
+    if(pur>c.lastPurchase)c.lastPurchase=pur;
+    const d=daysToExpiry(w);if(d>=0&&d<=30&&['accepted','active','pending'].includes(wState(w)[0]))c.expiringSoon=true;
+  });
+  return [...map.values()].sort((a,b)=>String(b.lastPurchase).localeCompare(String(a.lastPurchase)));
+}
+function custBadge(c){
+  if(c.expiringSoon)return['لديه ضمان ينتهي قريباً','warn'];
+  if(c.items.length>=2)return['عميل متكرر','gold'];
+  return['عميل جديد',''];
+}
+function syncCustomers(customers){
+  if(!uid||!can('customers'))return;
+  const sig=customers.map(c=>c.phone+':'+c.items.length+':'+c.lastPurchase+':'+c.total).join('|');
+  if(sig===custSyncSig)return;
+  clearTimeout(custSyncTimer);
+  custSyncTimer=setTimeout(async()=>{
+    custSyncSig=sig;
+    const docs=customers.map(c=>({id:c.phone.replace('+',''),data:{
+      phone:c.phone,name:c.name||'عميل',warrantyCount:c.items.length,
+      lastPurchase:c.lastPurchase,totalSpent:c.hasPrice?Math.round(c.total*100)/100:null,
+      badge:custBadge(c)[0],merchantId:uid,updatedAt:new Date().toISOString()}}));
+    const write=async base=>{const batch=db.batch();
+      docs.forEach(d=>batch.set(db.doc(base+'/'+uid+'/customers/'+d.id),d.data,{merge:true}));
+      await batch.commit()};
+    try{await write('merchants');customersMode='merchants'}
+    catch(_){try{await write('users');customersMode='users'}catch(__){custSyncSig=''}}
+  },1500);
+}
+function renderCustomers(){
+  const el=$('customersList');if(!el)return;
+  const all=buildCustomers();syncCustomers(all);
+  setBadge('quickCustomersBadge',all.length);
+  const full=can('customers');
+  $('customersHint').textContent=full
+    ?'يُجمَّع العملاء تلقائياً من الضمانات الصادرة والمقبولة، دون إدخال يدوي.'
+    :'دورك يعرض العميل للتحقق فقط: ابحث بالاسم أو رقم الجوال.';
+  let list=all;
+  const q=custQuery.trim();
+  if(!full&&q.length<3)list=[];
+  if(q){const qd=q.replace(/\D/g,'');
+    list=list.filter(c=>c.name.includes(q)||(qd&&c.phone.replace(/\D/g,'').includes(qd)))}
+  if(custFilter==='expiring')list=list.filter(c=>c.expiringSoon);
+  if(custFilter==='top')list=[...list].sort((a,b)=>b.items.length-a.items.length||b.total-a.total);
+  $('customersCount').textContent=full?('إجمالي العملاء: '+all.length+(list.length!==all.length?' · المعروض: '+list.length:''))
+    :(q.length>=3?'نتائج التحقق: '+list.length:'');
+  el.innerHTML=list.map(c=>{const b=custBadge(c);return `<div class="item" onclick="showCustomer('${c.phone}')">
+    <div><b>${esc(c.name||'عميل')}</b><div class="mut" dir="ltr" style="text-align:right">${esc(c.phone)}</div></div>
+    <span class="pill ${b[1]}">${b[0]}</span>
+    <div class="mut">${c.items.length} ضمان/فاتورة · آخر شراء ${esc(c.lastPurchase||'—')}${c.hasPrice?' · إجمالي المشتريات '+c.total.toLocaleString('en-US')+' ر.س':''}</div>
+  </div>`}).join('')||`<div class="empty-state"><p class="mut">${full?'لا عملاء بعد. سيظهر العميل هنا تلقائياً بعد إصدار أول ضمان له.':'ابحث برقم جوال العميل أو اسمه للتحقق.'}</p></div>`;
+}
+document.querySelectorAll('#customerChips .chip').forEach(ch=>ch.onclick=()=>{
+  document.querySelectorAll('#customerChips .chip').forEach(x=>x.classList.toggle('on',x===ch));
+  custFilter=ch.dataset.cf;renderCustomers()});
+function showCustomer(phone){
+  const c=buildCustomers().find(x=>x.phone===phone);if(!c)return;
+  const b=custBadge(c),full=can('customers');
+  openSheet(`<h2>${esc(c.name||'عميل')}</h2><span class="pill ${b[1]}">${b[0]}</span>
+  <div class="kv"><span>رقم الجوال</span><b dir="ltr">${esc(c.phone)}</b></div>
+  <div class="kv"><span>عدد الضمانات/الفواتير</span><b>${c.items.length}</b></div>
+  <div class="kv"><span>آخر عملية شراء</span><b>${esc(c.lastPurchase||'—')}</b></div>
+  ${c.hasPrice?`<div class="kv"><span>إجمالي قيمة المشتريات</span><b>${c.total.toLocaleString('en-US')} ر.س</b></div>`:''}
+  <h3 style="margin:16px 0 8px;color:var(--green)">سجل المشتريات والضمانات</h3>
+  ${c.items.map(itemHtml).join('')}
+  <div class="cust-actions">
+    <a class="btn" style="text-decoration:none;text-align:center" target="_blank" rel="noopener"
+      href="https://wa.me/${c.phone.replace('+','')}?text=${encodeURIComponent('مرحباً بك من '+((profile&&profile.merchantName)||'منشأتنا')+'، كيف نقدر نخدمك؟')}">تواصل واتساب سريع</a>
+    ${full?`<button type="button" class="btn gold" onclick="openOfferForm('${c.phone}')">إرسال عرض خاص لهذا العميل</button>`:''}
+  </div>
+  <button class="btn ghost" onclick="closeSheet()">إغلاق</button>`);
+}
+function offerState(o){
+  const today=new Date().toISOString().slice(0,10);
+  if(o.validUntil&&o.validUntil<today)return['منتهي','exp'];
+  if(o.status==='paused')return['موقوف','pend'];
+  return['نشط','ok'];
+}
+function offerDiscountText(o){return o.discountValue||''}
+function renderOffers(){
+  const el=$('offersList');if(!el)return;
+  const active=offers.filter(o=>offerState(o)[0]==='نشط').length;
+  setBadge('quickOffersBadge',active);
+  $('offersCount').textContent=offers.length?('العروض: '+offers.length+' · النشطة: '+active):'';
+  const manage=can('offers');
+  el.innerHTML=offers.map(o=>{const st=offerState(o);return `<div class="item" style="cursor:default">
+    <div><b>${esc(o.title)}</b><div class="mut">${esc(offerDiscountText(o))}${o.description?' · '+esc(o.description):''}</div></div>
+    <span class="pill ${st[1]}">${st[0]}</span>
+    <div class="mut"><span class="offer-code" dir="ltr">${esc(o.promoCode)}</span>
+      · ينتهي ${esc(o.validUntil||'—')} · ${o.targetAudience==='specific_phone'?'عميل محدد':o.targetAudience==='expiring_soon'?'تنتهي ضماناتهم قريباً':'جميع عملاء المحل'}
+      ${o.redemptionCount?' · استُخدم '+o.redemptionCount+' مرة':''}
+      ${manage?`<div class="cust-actions">
+        <button type="button" class="btn ghost" onclick="sendOfferWhatsApp('${o.id}')">إرسال واتساب</button>
+        <button type="button" class="btn ghost" onclick="openOfferForm('','${o.id}')">تعديل</button>
+        <button type="button" class="btn ghost" onclick="toggleOffer('${o.id}')">${o.status==='paused'?'تفعيل العرض':'إيقاف العرض'}</button>
+      </div>`:''}
+    </div></div>`}).join('')||'<div class="empty-state"><p class="mut">لا عروض بعد.'+(manage?' أنشئ أول عرض لعملائك من زر «إنشاء عرض جديد».':'')+'</p></div>';
+}
+function genOfferCode(){
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='DHM';
+  for(let i=0;i<3;i++)code+=chars[Math.floor(Math.random()*chars.length)];
+  return code;
+}
+function openOfferForm(targetPhone,offerId){
+  if(!can('offers')){toast('إنشاء العروض للمالك والمشرف فقط.',1);return}
+  const o=offerId?offers.find(x=>x.id===offerId):null;
+  const pct=o&&/%/.test(o.discountValue||'');
+  const val=o?String(o.discountValue||'').replace(/[^\d.]/g,''):'';
+  const defExpiry=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
+  openSheet(`<h2>${o?'تعديل العرض':'إنشاء عرض جديد'}</h2>
+  <label>عنوان العرض</label><input id="ofTitle" placeholder="مثال: خصم على الصيانة والملحقات" value="${esc(o?o.title:'')}">
+  <div class="row"><div style="flex:1"><label>نوع الخصم</label>
+    <select id="ofType"><option value="pct" ${pct||!o?'selected':''}>نسبة مئوية %</option>
+    <option value="fixed" ${o&&!pct?'selected':''}>مبلغ ثابت ر.س</option></select></div>
+  <div style="flex:1"><label>قيمة الخصم</label><input id="ofValue" inputmode="decimal" placeholder="15" value="${esc(val)}"></div></div>
+  <label>كود الخصم</label>
+  <div class="row"><input id="ofCode" dir="ltr" style="text-transform:uppercase" value="${esc(o?o.promoCode:genOfferCode())}">
+  <button type="button" class="btn ghost" style="width:auto;padding:10px 16px" onclick="document.getElementById('ofCode').value=genOfferCode()">توليد تلقائي</button></div>
+  <label>تاريخ انتهاء العرض</label><input id="ofExpiry" type="date" value="${esc(o?o.validUntil:defExpiry)}">
+  <label>شروط مختصرة</label><input id="ofTerms" placeholder="مثال: للعملاء الذين سبق لهم الشراء من المحل" value="${esc(o?o.description:'')}">
+  <label>الفئة المستهدفة</label>
+  <select id="ofAudience" onchange="document.getElementById('ofPhoneWrap').style.display=this.value==='specific_phone'?'':'none'">
+    <option value="all" ${o&&o.targetAudience==='all'?'selected':''}>جميع عملاء المحل</option>
+    <option value="expiring_soon" ${o&&o.targetAudience==='expiring_soon'?'selected':''}>العملاء الذين تنتهي ضماناتهم قريباً</option>
+    <option value="specific_phone" ${(targetPhone||(o&&o.targetAudience==='specific_phone'))?'selected':''}>عميل محدد</option>
+  </select>
+  <div id="ofPhoneWrap" style="display:${(targetPhone||(o&&o.targetAudience==='specific_phone'))?'':'none'}">
+    <label>رقم جوال العميل</label><input id="ofPhone" dir="ltr" placeholder="+9665xxxxxxxx" value="${esc(targetPhone||(o?o.targetPhone||'':''))}"></div>
+  <button class="btn gold" style="margin-top:14px" onclick="saveOffer('${o?o.id:''}')">${o?'حفظ التعديل':'نشر العرض'}</button>
+  <button class="btn ghost" onclick="closeSheet()">إلغاء</button>`);
+}
+async function saveOffer(offerId){
+  if(!can('offers')){toast('إنشاء العروض للمالك والمشرف فقط.',1);return}
+  const title=$('ofTitle').value.trim(),type=$('ofType').value;
+  const value=parseFloat($('ofValue').value),code=$('ofCode').value.trim().toUpperCase();
+  const expiryDate=$('ofExpiry').value,terms=$('ofTerms').value.trim(),audience=$('ofAudience').value;
+  if(!title){toast('أدخل عنوان العرض.',1);return}
+  if(isNaN(value)||value<=0){toast('أدخل قيمة خصم صحيحة.',1);return}
+  if(type==='pct'&&value>100){toast('النسبة لا تتجاوز 100%.',1);return}
+  if(!/^[A-Z0-9-]{3,20}$/.test(code)){toast('كود الخصم حروف إنجليزية وأرقام فقط.',1);return}
+  if(!expiryDate){toast('حدد تاريخ انتهاء العرض.',1);return}
+  let phone='';
+  if(audience==='specific_phone'){phone=normPhone($('ofPhone').value);
+    if(!phone){toast('أدخل رقم جوال سعودي صحيح للعميل المحدد.',1);return}}
+  const dup=offers.find(x=>x.id!==offerId&&(x.promoCode||'').toUpperCase()===code&&offerState(x)[0]==='نشط');
+  if(dup){toast('هذا الكود مستخدم في عرض نشط آخر، غيّره.',1);return}
+  const id=offerId||('offer-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7));
+  const old=offerId?offers.find(x=>x.id===offerId):null;
+  const doc={id,merchantUid:uid,merchantName:(profile&&profile.merchantName)||'',
+    merchantCR:(profile&&profile.commercialRegister)||'',title,description:terms,
+    offerType:'discount',discountValue:type==='pct'?('خصم '+value+'%'):('خصم '+value+' ر.س'),
+    promoCode:code,targetAudience:audience,category:'أخرى',validUntil:expiryDate,
+    validUntilMs:Date.parse(expiryDate+'T23:59:59+03:00'),
+    status:old?old.status:'active',createdAt:old?old.createdAt:new Date().toISOString(),
+    redemptionCount:old?(old.redemptionCount||0):0};
+  if(audience==='specific_phone'){doc.targetPhone=phone;doc.targetPhoneNormalized=phone}
+  try{
+    await db.doc('offers/'+id).set(doc);
+    if(audience==='specific_phone')await db.doc('offerInbox/'+phone+'/offers/'+id).set(doc);
+    closeSheet();toast(offerId?'تم حفظ تعديل العرض ✅':'تم نشر العرض، وسيصل عملاءك في تطبيق الأفراد ✅');
+    go('offers');
+  }catch(err){toast('تعذر نشر العرض: '+err.message,1)}
+}
+async function toggleOffer(id){
+  if(!can('offers')){toast('إدارة العروض للمالك والمشرف فقط.',1);return}
+  const o=offers.find(x=>x.id===id);if(!o)return;
+  const next=o.status==='paused'?'active':'paused';
+  try{
+    await db.doc('offers/'+id).update({status:next});
+    if(o.targetAudience==='specific_phone'&&o.targetPhoneNormalized)
+      await db.doc('offerInbox/'+o.targetPhoneNormalized+'/offers/'+id).update({status:next}).catch(()=>{});
+    toast(next==='paused'?'تم إيقاف العرض':'تم تفعيل العرض ✅');
+  }catch(err){toast('تعذر تحديث العرض: '+err.message,1)}
+}
+function offerWhatsAppText(o){
+  const store=(profile&&profile.merchantName)||o.merchantName||'منشأتنا';
+  return '🎁 عرض خاص من '+store+'\n'+o.title+'\n'+offerDiscountText(o)
+    +'\nكود الخصم: '+o.promoCode+'\nينتهي العرض بتاريخ: '+(o.validUntil||'—')
+    +(o.description?'\nالشروط: '+o.description:'')
+    +'\nأبرز الكود عند الشراء، أو تجده في تطبيق «ضماني الذكي».';
+}
+function sendOfferWhatsApp(id){
+  const o=offers.find(x=>x.id===id);if(!o)return;
+  const text=encodeURIComponent(offerWhatsAppText(o));
+  if(o.targetAudience==='specific_phone'&&o.targetPhoneNormalized){
+    window.open('https://wa.me/'+o.targetPhoneNormalized.replace('+','')+'?text='+text,'_blank');return}
+  const targets=o.targetAudience==='expiring_soon'
+    ?buildCustomers().filter(c=>c.expiringSoon):buildCustomers();
+  if(!targets.length){toast('لا عملاء مستهدفين بعد؛ سيظهر العرض في تطبيق الأفراد.',1);
+    window.open('https://wa.me/?text='+text,'_blank');return}
+  openSheet(`<h2>إرسال العرض واتساب</h2><p class="mut">اختر العميل، وستفتح محادثته برسالة جاهزة:</p>
+  ${targets.map(c=>`<div class="item" onclick="window.open('https://wa.me/${c.phone.replace('+','')}?text=${text}','_blank')">
+    <b>${esc(c.name||'عميل')}</b><div class="mut" dir="ltr" style="text-align:right">${esc(c.phone)}</div></div>`).join('')}
+  <button class="btn ghost" onclick="closeSheet()">إغلاق</button>`);
+}
+function applyOfferCode(){
+  const code=$('applyCodeInput').value.trim().toUpperCase(),out=$('applyCodeResult');
+  if(!code){out.textContent='أدخل كود الخصم أولاً.';return}
+  const o=offers.find(x=>(x.promoCode||'').toUpperCase()===code);
+  if(!o){out.textContent='❌ الكود غير موجود لدى هذه المنشأة.';return}
+  const st=offerState(o)[0];
+  if(st!=='نشط'){out.textContent='❌ العرض «'+o.title+'» '+st+' ولا يمكن تطبيقه.';return}
+  out.innerHTML='✅ كود صالح: <b>'+esc(o.title)+'</b> — '+esc(offerDiscountText(o))
+    +' (ينتهي '+esc(o.validUntil||'—')+'). طبّق الخصم على الفاتورة.';
+}
 </script>
 </body>
 </html>
