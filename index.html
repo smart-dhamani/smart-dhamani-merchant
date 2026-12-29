@@ -327,6 +327,31 @@ html,body{overflow-x:hidden}
   #offersList .item{display:grid;grid-template-columns:minmax(0,1.4fr) auto minmax(0,1.2fr);gap:12px;align-items:center;border-radius:0;margin-bottom:0;border-top:0;padding:13px 14px}
   #offersList .item:last-child{border-radius:0 0 14px 14px}
 }
+
+/* ===== ميثاق حقوق التاجر والعميل ===== */
+.charter{--royal:#0f4c2c;--charter-gold:#d4a63a;border-top:4px solid var(--charter-gold)}
+.charter-head{display:flex;align-items:center;gap:12px;min-width:0}
+.charter-head h2{margin:0;color:var(--royal);overflow-wrap:break-word}
+.charter .s3d{background:linear-gradient(145deg,#1d7a47,var(--royal) 60%,#08331d);border:2px solid var(--charter-gold);box-shadow:0 8px 16px rgba(15,76,44,.3),inset 0 2px 3px rgba(255,255,255,.55),inset 0 -6px 10px rgba(0,0,0,.24)}
+.charter .s3d.gold{background:linear-gradient(145deg,#f0d48a,var(--charter-gold) 58%,#a97e22);border-color:var(--royal);color:var(--royal);box-shadow:0 8px 16px rgba(212,166,58,.38),inset 0 2px 3px rgba(255,255,255,.7),inset 0 -6px 10px rgba(0,0,0,.2)}
+.charter-badge{display:inline-block;max-width:100%;margin-top:12px;background:#fbf3dd;color:#6d5310;border:1.5px solid var(--charter-gold);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:800;line-height:1.6;overflow-wrap:break-word}
+.charter-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0;background:#eef4f0;border:1.5px solid var(--line);border-radius:16px;padding:6px}
+.charter-tab{min-width:0;border:0;background:transparent;border-radius:12px;padding:11px 6px;font:inherit;font-size:14px;font-weight:900;color:var(--mut);cursor:pointer;line-height:1.45;overflow-wrap:break-word}
+.charter-tab.on{background:linear-gradient(145deg,#17663c,var(--royal));color:#fff;box-shadow:0 5px 12px rgba(15,76,44,.28),inset 0 -3px 0 var(--charter-gold)}
+.charter-panel[hidden]{display:none}
+.charter-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.charter-item{display:flex;gap:12px;align-items:flex-start;min-width:0;border:1px solid var(--line);border-inline-start:4px solid var(--charter-gold);border-radius:16px;padding:13px;background:linear-gradient(180deg,#fff,#fbfdfc);overflow-wrap:break-word}
+.charter-item .s3d{flex:0 0 auto}
+.charter-item>div{flex:1 1 auto;min-width:0}
+.charter-item h3{margin:2px 0 4px;font-size:15.5px;font-weight:900;color:var(--royal);line-height:1.5}
+.charter-item p{margin:0;color:var(--mut);font-size:14px;font-weight:600;line-height:1.75}
+.charter-note{margin:14px 0 0;background:#fbf3dd;border:1.5px dashed var(--charter-gold);border-radius:14px;padding:12px 14px;font-size:13.5px;font-weight:700;line-height:1.9;color:#4d3d0c;overflow-wrap:break-word}
+.charter-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.charter-actions .btn{flex:1 1 210px;width:auto;min-width:0;margin-top:0;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.charter-actions .btn small{font-size:12.5px;font-weight:700;opacity:.85;direction:ltr;overflow-wrap:anywhere}
+.charter-actions .btn.report{background:linear-gradient(145deg,#f0d48a,var(--charter-gold) 60%,#b8892a);color:#241a05;box-shadow:0 5px 14px rgba(212,166,58,.35)}
+@media(max-width:360px){.charter-tab{font-size:12.5px;padding:10px 4px}.charter-item{gap:10px;padding:11px}.charter-item h3{font-size:14.5px}.charter-item p{font-size:13.5px}.charter-badge{font-size:12px;padding:5px 10px}}
+@media(min-width:700px){.charter-list{grid-template-columns:repeat(2,minmax(0,1fr))}.charter-item:last-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -570,6 +595,40 @@ html,body{overflow-x:hidden}
       <div class="switch-row"><div>المزامنة التلقائية<small>استماع لحظي للتحديثات؛ عند إيقافها حدّث بزر المزامنة</small></div><input type="checkbox" class="switch" id="esAutoSync"></div>
       <button class="btn">حفظ الإعدادات</button>
     </form>
+  </div>
+  <div class="card charter" id="charterCard">
+    <div class="charter-head">
+      <span class="s3d" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3M4.5 6.5h15M12 6.5V18M8 21h8M12 18v3"/><path d="m4.5 6.5-2.3 5.5h4.6zM19.5 6.5l-2.3 5.5h4.6z"/><path d="M2.2 12a2.6 2.6 0 0 0 4.6 0M17.2 12a2.6 2.6 0 0 0 4.6 0"/></svg></span>
+      <h2>ميثاق حقوق التاجر والعميل</h2>
+    </div>
+    <span class="charter-badge">وثيقة إرشادية لضمان الشفافية وحفظ حقوق جميع الأطراف</span>
+    <div class="charter-tabs" role="tablist" aria-label="ميثاق حقوق التاجر والعميل">
+      <button type="button" class="charter-tab on" id="charterTabCustomer" role="tab" aria-selected="true" aria-controls="charterPanelCustomer" onclick="charterTab('customer')">حقوق العميل (المستهلك)</button>
+      <button type="button" class="charter-tab" id="charterTabMerchant" role="tab" aria-selected="false" aria-controls="charterPanelMerchant" onclick="charterTab('merchant')">حقوق والتزامات التاجر (المنشأة)</button>
+    </div>
+    <div class="charter-panel" id="charterPanelCustomer" role="tabpanel" aria-labelledby="charterTabCustomer">
+      <div class="charter-list">
+        <article class="charter-item"><span class="s3d sm" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg></span><div><h3>وضوح بيانات الضمان والفاتورة</h3><p>يحق للعميل الاطلاع بوضوح على اسم المنشأة ورقم سجلها التجاري وبيانات المنتج والرقم التسلسلي أو IMEI والسعر. كما تُعرض له تواريخ بدء الضمان وانتهائه قبل اعتماد الضمان.</p></div></article>
+        <article class="charter-item"><span class="s3d sm" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg></span><div><h3>الاطلاع والموافقة المسبقة</h3><p>لا يُفعَّل الضمان على حساب العميل إلا بعد اطلاعه على بياناته وشروطه وموافقته المسبقة على قبوله. ويحق له طلب تصحيح أي بيان غير مطابق قبل إتمام القبول.</p></div></article>
+        <article class="charter-item"><span class="s3d sm" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 1 5-3.8l-2.7 2.7 1 2.6 2.6-1a4 4 0 0 1-5.2 4.6L7 19.8a2 2 0 0 1-2.8-2.8l8.2-8.2a4 4 0 0 1 2.1-2.3z"/></svg></span><div><h3>رفع المطالبات ومتابعتها رقمياً</h3><p>يحق للعميل رفع مطالبة الصيانة ومتابعة حالتها رقمياً والاطلاع على رد المنشأة عليها. ويُحفظ سجل الصيانة موثقاً ليتمكن من الرجوع إليه في أي وقت.</p></div></article>
+        <article class="charter-item"><span class="s3d sm" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 8h11l-3-3M17 16H6l3 3"/></svg></span><div><h3>نقل ملكية الضمان</h3><p>يحق للعميل نقل ملكية الضمان الساري إلى مشترٍ جديد عبر قنوات النقل والقبول المعدّة للاستخدام مرة واحدة. ويُوثَّق النقل وتاريخه وبيانات المالك الجديد حفاظاً على حق الطرفين.</p></div></article>
+        <article class="charter-item"><span class="s3d sm" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg></span><div><h3>التصعيد ورفع بلاغ تجاري</h3><p>عند عدم استجابة المنشأة للمطالبة أو رفضها دون مبرر، يحق للعميل التصعيد ورفع بلاغ تجاري إلى وزارة التجارة. ويُحتفظ بسجل الضمان والمطالبة مرجعاً موثقاً عند الحاجة.</p></div></article>
+      </div>
+    </div>
+    <div class="charter-panel" id="charterPanelMerchant" role="tabpanel" aria-labelledby="charterTabMerchant" hidden>
+      <div class="charter-list">
+        <article class="charter-item"><span class="s3d sm gold" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9.5 4.5a2.5 2.5 0 0 1 5 0M9.5 13.5l2 2 3.5-4"/></svg></span><div><h3>التوثيق المسبق قبل قبول العميل</h3><p>تلتزم المنشأة بتوثيق المنتج والفاتورة والرقم التسلسلي وحالة المنتج وشروط الضمان قبل إرساله لقبول العميل. ويحمي هذا التوثيق حق المنشأة والعميل معاً عند أي مطالبة لاحقة.</p></div></article>
+        <article class="charter-item"><span class="s3d sm gold" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M8 10.5l1.8 1.8 3.2-3.6"/></svg></span><div><h3>الفحص الفني الموثق</h3><p>يحق للمنشأة فحص المنتج فنياً عند ورود المطالبة وتدوين تقرير الفحص والرد على العميل بناءً عليه. وتُوثَّق جميع الإجراءات والردود في سجل التدقيق (Audit Log).</p></div></article>
+        <article class="charter-item"><span class="s3d sm gold" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 2.5V11c0 4.8-3 8.2-7 10-4-1.8-7-5.2-7-10V5.5z"/><path d="m9.5 9.5 5 5M14.5 9.5l-5 5"/></svg></span><div><h3>رفض المطالبة غير المستحقة</h3><p>يحق للمنشأة رفض المطالبة غير المستحقة، كحالات سوء الاستخدام أو انتهاء مدة الضمان أو عدم تطابق الرقم التسلسلي. ويلزمها في جميع الأحوال توضيح سبب الرفض للعميل بوضوح.</p></div></article>
+        <article class="charter-item"><span class="s3d sm gold" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.2" r="1.6"/></svg></span><div><h3>الشفافية وسرية بيانات العملاء</h3><p>تلتزم المنشأة بثبات بيانات الضمان بعد قبول العميل وعدم تعديلها بما يمس حقوقه أو يغير شروطه. كما تحافظ على سرية بيانات العملاء ولا تستخدمها إلا لغرض تقديم الخدمة.</p></div></article>
+        <article class="charter-item"><span class="s3d sm gold" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8-8M16 7l3 3M13.5 9.5l2.5 2.5"/></svg></span><div><h3>الرقابة الداخلية وتوثيق المُصدِر</h3><p>تضبط المنشأة صلاحيات مستخدميها برمز PIN خاص لكل مستخدم ضمن رقابتها الداخلية. ويُوثَّق اسم الموظف المُصدِر لكل ضمان لضمان المساءلة والمتابعة الدقيقة.</p></div></article>
+      </div>
+    </div>
+    <p class="charter-note">يُعد تطبيق (ضماني الذكي) منصة تقنية لتوثيق وحفظ الضمانات وسجلات الصيانة وتسهيل التواصل بين الطرفين. يخضع تطبيق وحماية الحقوق للأنظمة واللوائح المعمول بها لدى وزارة التجارة في المملكة العربية السعودية.</p>
+    <div class="charter-actions">
+      <a class="btn" href="mailto:info.smartdhamani@gmail.com?subject=%D8%AF%D8%B9%D9%85%20%D8%B6%D9%85%D8%A7%D9%86%D9%8A%20%D8%A7%D9%84%D8%B0%D9%83%D9%8A%20%D9%84%D9%84%D9%85%D9%86%D8%B4%D8%A2%D8%AA">التواصل مع الدعم الفني<small>info.smartdhamani@gmail.com</small></a>
+      <a class="btn report" href="https://mc.gov.sa/C-app" target="_blank" rel="noopener noreferrer">رفع بلاغ تجاري (وزارة التجارة)</a>
+    </div>
   </div>
   <div class="card" data-perm="staffStats"><h2>إصدارات الموظفين (للمالك فقط)</h2>
     <div id="staffStatsList"><p class="mut">لا إصدارات مسجلة بعد.</p></div>
@@ -2067,6 +2126,14 @@ window.addEventListener('online',async()=>{
     catch(_){toast('عاد الاتصال، لكن تعذرت المزامنة؛ اضغط زر المزامنة.',1)}}
   else if(uid)toast('عاد الاتصال — المزامنة التلقائية موقوفة، اضغط زر المزامنة للتحديث.')});
 updateOnlineBar();
+function charterTab(which){
+  const customer=which!=='merchant';
+  $('charterTabCustomer').classList.toggle('on',customer);
+  $('charterTabMerchant').classList.toggle('on',!customer);
+  $('charterTabCustomer').setAttribute('aria-selected',customer?'true':'false');
+  $('charterTabMerchant').setAttribute('aria-selected',customer?'false':'true');
+  $('charterPanelCustomer').hidden=!customer;
+  $('charterPanelMerchant').hidden=customer}
 function supportWhatsApp(){
   /* لم يُزوَّد رقم واتساب دعم في المهمة ولا في المستودع، فلا يُخترع رقم. */
   copyText('info.smartdhamani@gmail.com','بريد الدعم');

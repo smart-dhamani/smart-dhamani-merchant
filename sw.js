@@ -1,4 +1,4 @@
-const CACHE = 'smart-dhamani-merchant-v9';
+const CACHE = 'smart-dhamani-merchant-v10';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(clients.claim()); });
 self.addEventListener('fetch', e => {
