@@ -8,56 +8,63 @@
 <meta name="theme-color" content="#0A5C36">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-192.png" sizes="192x192">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{--green:#0A5C36;--green2:#0d7a47;--gold:#C5A059;--bg:#f4f7f5;--card:#fff;--ink:#14231b;--mut:#5c6f64;--line:#dfe9e2;--bad:#b3261e;--warn:#9a6a00}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{overflow-x:clip}
 body{margin:0;font-family:Tajawal,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:86px}
+img,video,canvas{max-width:100%}
 header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--green),#063d24);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 14px rgba(0,0,0,.18)}
-header img{width:52px;height:52px;border-radius:14px;object-fit:cover;border:2px solid var(--gold)}
-header h1{font-size:19px;margin:0;font-weight:900}
+header img{width:52px;height:52px;flex:0 0 auto;border-radius:14px;object-fit:cover;border:2px solid var(--gold)}
+header>div{min-width:0}
+header h1{font-size:19px;margin:0;font-weight:900;overflow-wrap:break-word}
 .badge{display:inline-block;background:rgba(197,160,89,.22);color:#f3d9a4;border:1px solid var(--gold);border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700;margin-top:3px}
 main{max-width:760px;margin:0 auto;padding:16px 14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 1px 5px rgba(10,92,54,.05)}
 h2{font-size:17px;margin:0 0 12px;font-weight:800}
 label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:12px 0 5px}
-input,select,textarea{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;font-size:16px;background:#fbfdfc;color:var(--ink)}
+input,select,textarea{width:100%;min-width:0;max-width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;font-size:16px;background:#fbfdfc;color:var(--ink)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--green2);border-color:transparent}
-.btn{display:block;width:100%;padding:14px;border:0;border-radius:14px;background:var(--green);color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;margin-top:16px}
+.btn{display:block;width:100%;min-width:0;padding:14px;border:0;border-radius:14px;background:var(--green);color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;margin-top:16px;white-space:normal;overflow-wrap:break-word;text-align:center}
 .btn:active{background:var(--green2)} .btn:disabled{opacity:.55}
 .btn.gold{background:var(--gold);color:#241a05}.btn.ghost{background:#eef4f0;color:var(--green)}
 .btn.wa{background:#25d366;color:#06351a}.btn.danger{background:#fdecea;color:var(--bad)}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:16px;padding:14px;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{min-width:0;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:16px;padding:14px;text-align:center;overflow-wrap:break-word}
 .stat b{font-size:28px;color:var(--green);display:block}
 .stat span{font-size:13px;color:var(--mut);font-weight:700}
-.item{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fbfdfc;cursor:pointer}
+.item{min-width:0;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fbfdfc;cursor:pointer;overflow-wrap:anywhere}
 .item b{font-size:15px}.mut{color:var(--mut);font-size:13px}
 .pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:800;background:#e6f3ec;color:var(--green)}
 .pill.exp{background:#fdecea;color:var(--bad)}.pill.pend{background:#fff4d6;color:var(--warn)}.pill.tr{background:#e8eef7;color:#274b7a}
-nav{position:fixed;bottom:0;right:0;left:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 14px rgba(0,0,0,.07)}
-nav button{flex:1;background:none;border:0;font:inherit;font-size:12px;font-weight:700;color:var(--mut);padding:9px 2px 7px;cursor:pointer}
+nav{position:fixed;bottom:0;right:0;left:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 14px rgba(0,0,0,.07)}
+nav button{flex:1 1 0;min-width:0;max-width:160px;background:none;border:0;font:inherit;font-size:12px;font-weight:700;color:var(--mut);padding:9px 2px 7px;cursor:pointer;overflow-wrap:break-word;line-height:1.25}
 nav button i{display:block;font-size:21px;font-style:normal;line-height:1.15}
 nav button.on{color:var(--green)}nav button.on i{color:var(--gold)}
 .view{display:none}.view.on{display:block}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
+.chip{max-width:100%;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer;white-space:normal;overflow-wrap:break-word;text-align:center}
 .chip.on{background:var(--green);color:#fff;border-color:var(--green)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:none;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}
-.sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.sheet{background:#fff;width:min(100%,640px);max-height:92dvh;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
 #qrbox{display:flex;justify-content:center;padding:14px;background:#fff;border:2px dashed var(--gold);border-radius:16px;margin:12px 0}
-#qrbox img,#qrbox canvas{width:220px;height:220px}
-.toast{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;left:14px;z-index:60;background:var(--green);color:#fff;border-radius:14px;padding:13px 16px;font-weight:700;display:none;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#qrbox img,#qrbox canvas{width:min(220px,100%);height:auto;aspect-ratio:1}
+.toast{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;left:14px;z-index:60;background:var(--green);color:#fff;border-radius:14px;padding:13px 16px;font-weight:700;display:none;box-shadow:0 6px 24px rgba(0,0,0,.25);overflow-wrap:anywhere}
 .toast.err{background:var(--bad)}
-.row{display:flex;gap:10px}.row>*{flex:1}
-video{width:100%;border-radius:14px;background:#000}
-.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 0;min-width:0}
+video{width:100%;height:auto;border-radius:14px;background:#000}
+.kv{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .kv span{color:var(--mut);font-weight:700}
-.authlogo{width:170px;height:170px;object-fit:cover;border-radius:26px;display:block;margin:6px auto 4px;border:3px solid var(--gold)}
+.kv b{min-width:0;overflow-wrap:anywhere;text-align:end}
+.authlogo{width:min(170px,70vw);height:auto;aspect-ratio:1;object-fit:cover;border-radius:26px;display:block;margin:6px auto 4px;border:3px solid var(--gold)}
 .center{text-align:center}.hidden{display:none!important}
-@media(max-width:360px){.stats{grid-template-columns:1fr 1fr}header h1{font-size:16px}}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:360px){main{padding:12px 10px}.card{padding:13px}header{gap:9px;padding-inline:12px}header img{width:44px;height:44px}header h1{font-size:16px}.badge{font-size:11px}.stats{gap:8px}.stat{padding:10px 6px}.stat b{font-size:24px}.stat span{font-size:12px}nav button{font-size:11px;padding-inline:1px}nav button i{font-size:19px}.row{gap:8px}.chip{padding:8px 11px}.sheet{padding:17px 14px calc(17px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -147,7 +154,7 @@ video{width:100%;border-radius:14px;background:#000}
 <!-- CLAIMS -->
 <section class="view" id="view-claims">
   <div class="card"><h2>المطالبات وطلبات الصيانة</h2>
-    <p class="mut">المطالبات المسجلة على منشأتك. تحديث الحالة والرد يظهران فوراً في سجل المنشأة.</p>
+    <p class="mut">مطالبات العملاء الواردة لحظياً والمطالبات المسجلة يدوياً على منشأتك. تحديث الحالة والرد على مطالبة العميل يصلانه فوراً.</p>
     <div id="claimsList"></div>
     <button class="btn ghost" onclick="document.getElementById('claimForm').classList.toggle('hidden')">➕ تسجيل مطالبة واردة</button>
     <form id="claimForm" class="hidden">
@@ -219,7 +226,7 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth(), db = firebase.firestore();
 const CONSUMER_BASE = 'https://smart-dhamani.github.io/smart-dhamani/';
-let uid=null, profile=null, warranties=[], claims=[], unsubs=[], durMonths=12, filter='all';
+let uid=null, profile=null, warranties=[], claims=[], manualClaims=[], sharedClaims=[], unsubs=[], durMonths=12, filter='all';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(msg,err){const t=$('toast');t.textContent=msg;t.className='toast'+(err?' err':'');t.style.display='block';setTimeout(()=>t.style.display='none',4200)}
@@ -252,6 +259,7 @@ $('registerForm').onsubmit=async e=>{e.preventDefault();
 function logout(){if(confirm('تسجيل الخروج من بوابة المنشآت؟'))auth.signOut()}
 auth.onAuthStateChanged(async user=>{
   unsubs.forEach(u=>u());unsubs=[];uid=user?user.uid:null;
+  warranties=[];claims=[];manualClaims=[];sharedClaims=[];
   if(!user){$('authView').classList.remove('hidden');$('appView').classList.add('hidden');$('bottomNav').classList.add('hidden');return}
   try{const snap=await db.doc('users/'+uid).get();profile=snap.exists?snap.data():null;
     if(profile&&profile.role&&profile.role!=='merchant'){toast('هذا حساب أفراد، استخدم حساب منشأة للدخول هنا.',1);await auth.signOut();return}
@@ -263,9 +271,12 @@ auth.onAuthStateChanged(async user=>{
   unsubs.push(db.collection('users/'+uid+'/warranties').onSnapshot(s=>{warranties=s.docs.map(d=>({id:d.id,...d.data()}))
     .sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));renderAll()},
     err=>toast('تعذر جلب الضمانات: '+err.message,1)));
-  unsubs.push(db.collection('users/'+uid+'/merchantClaims').onSnapshot(s=>{claims=s.docs.map(d=>({id:d.id,...d.data()}))
-    .sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));renderAll()},
-    err=>toast('تعذر جلب المطالبات: '+err.message,1)));
+  unsubs.push(db.collection('users/'+uid+'/merchantClaims').onSnapshot(s=>{
+    manualClaims=s.docs.map(d=>({id:d.id,...d.data(),_source:'manual'}));mergeClaims();renderAll()},
+    err=>toast('تعذر جلب المطالبات المسجلة يدوياً: '+err.message,1)));
+  unsubs.push(db.collection('merchantClaims').where('merchantId','==',uid).onSnapshot(s=>{
+    sharedClaims=s.docs.map(d=>({id:d.id,...d.data(),_source:'shared'}));mergeClaims();renderAll()},
+    err=>toast('تعذر جلب مطالبات العملاء: '+err.message,1)));
   unsubs.push(db.doc('users/'+uid).onSnapshot(s=>{if(s.exists){profile=s.data();fillEst()}}));
 });
 function itemHtml(w){const st=wState(w);return `<div class="item" onclick="showWarranty('${w.id}')">
@@ -377,19 +388,40 @@ function printWarranty(id){const w=warranties.find(x=>x.id===id);if(!w)return;
      ['جوال العميل',w.consumerPhone],['الشروط',w.warrantyTerms||w.notes]].filter(r=>r[1])
      .map(r=>`<tr><td><b>${r[0]}</b></td><td>${esc(r[1])}</td></tr>`).join('')}
   </table><script>window.print()<\/script></body></html>`);win.document.close()}
-const claimStatus={under_review:'قيد المراجعة',approved:'تم القبول',repairing:'جاري الصيانة',closed:'تم الإغلاق'};
+const claimStatus={new:'جديدة',pending:'بانتظار المراجعة',open:'مفتوحة',under_review:'قيد المراجعة',
+  approved:'تم القبول',repairing:'جاري الصيانة',in_progress:'جاري المعالجة',rejected:'مرفوضة',
+  completed:'مكتملة',closed:'تم الإغلاق'};
+const claimStatusOptions=['under_review','approved','repairing','rejected','closed'];
+function claimTime(c){const v=c.createdAt||c.updatedAt;
+  if(v&&typeof v.toMillis==='function')return v.toMillis();
+  if(v&&typeof v.seconds==='number')return v.seconds*1000;
+  const t=typeof v==='number'?v:Date.parse(v||'');return isNaN(t)?0:t}
+function mergeClaims(){claims=[...sharedClaims,...manualClaims]
+  .sort((a,b)=>claimTime(b)-claimTime(a))}
 function renderClaims(){
-  $('claimsList').innerHTML=claims.map(c=>`<div class="item" style="cursor:default">
-    <b>${esc(c.warrantyProduct||c.product||'مطالبة')}</b> <span class="pill ${c.status==='closed'?'tr':'pend'}">${claimStatus[c.status]||c.status}</span>
-    <div class="mut">${esc(c.issueDescription||'')} ${c.invoice?'· فاتورة '+esc(c.invoice):''} ${c.contactPhone?'· '+esc(c.contactPhone):''}</div>
+  $('claimsList').innerHTML=claims.map((c,i)=>{
+    const status=c.status||'new';
+    const options=claimStatusOptions.includes(status)?claimStatusOptions:[status,...claimStatusOptions];
+    const customerName=c.customerName||c.consumerName||c.clientName||c.contactName||'';
+    const customerPhone=c.contactPhone||c.customerPhone||c.consumerPhone||c.phone||'';
+    const invoice=c.invoice||c.invoiceNumber||'';
+    const description=c.issueDescription||c.description||c.details||c.message||'';
+    return `<div class="item" style="cursor:default">
+    <b>${esc(c.warrantyProduct||c.product||c.productName||'مطالبة')}</b>
+    <span class="pill ${status==='closed'?'tr':'pend'}">${esc(claimStatus[status]||status)}</span>
+    <span class="pill">${c._source==='shared'?'واردة من العميل':'مسجلة يدوياً'}</span>
+    ${(customerName||customerPhone)?`<div class="mut">العميل: ${esc(customerName)}${customerName&&customerPhone?' · ':''}${customerPhone?`<span dir="ltr">${esc(customerPhone)}</span>`:''}</div>`:''}
+    <div class="mut">${esc(description)}${invoice?' · فاتورة '+esc(invoice):''}${c.serialNumber?' · تسلسلي '+esc(c.serialNumber):''}${c.refNumber?' · مرجع '+esc(c.refNumber):''}</div>
     ${c.merchantReply?`<div class="mut">رد المنشأة: ${esc(c.merchantReply)}</div>`:''}
-    <label>الحالة</label><select id="cs-${c.id}">${Object.entries(claimStatus).map(([k,v])=>
-      `<option value="${k}" ${c.status===k?'selected':''}>${v}</option>`).join('')}</select>
-    <label>رد يظهر للعميل</label><textarea id="cr-${c.id}" rows="2">${esc(c.merchantReply||'')}</textarea>
-    <button class="btn ghost" onclick="saveClaim('${c.id}')">حفظ الحالة والرد</button></div>`).join('')
+    <label>الحالة</label><select id="cs-${i}">${options.map(k=>
+      `<option value="${esc(k)}" ${status===k?'selected':''}>${esc(claimStatus[k]||k)}</option>`).join('')}</select>
+    <label>رد يظهر للعميل</label><textarea id="cr-${i}" rows="2">${esc(c.merchantReply||'')}</textarea>
+    <button class="btn ghost" onclick="saveClaim(${i})">حفظ الحالة والرد</button></div>`}).join('')
     ||'<p class="mut">لا مطالبات بعد.</p>'}
-async function saveClaim(id){try{await db.doc('users/'+uid+'/merchantClaims/'+id).update({
-  status:$('cs-'+id).value,merchantReply:$('cr-'+id).value.trim(),updatedAt:new Date().toISOString()});
+async function saveClaim(i){const c=claims[i];if(!c)return;
+  const path=c._source==='shared'?'merchantClaims/'+c.id:'users/'+uid+'/merchantClaims/'+c.id;
+  try{await db.doc(path).update({
+  status:$('cs-'+i).value,merchantReply:$('cr-'+i).value.trim(),updatedAt:new Date().toISOString()});
   toast('تم تحديث المطالبة ✅')}catch(err){toast('تعذر التحديث: '+err.message,1)}}
 $('claimForm').onsubmit=async e=>{e.preventDefault();
   const id='cl-'+Date.now().toString(36);
