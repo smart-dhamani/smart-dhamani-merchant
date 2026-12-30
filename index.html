@@ -669,6 +669,12 @@ html,body{overflow-x:hidden}
     <label>كلمة مرور الحساب (للحذف النهائي للحساب)</label><input id="dzPassword" type="password" autocomplete="current-password">
     <button class="btn danger" onclick="dangerDeleteAccount()">حذف حساب المنشأة وبياناته نهائياً</button>
   </div>
+  <div class="card" id="appUpdateCard"><h2>تحديث التطبيق</h2>
+    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v13</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
+    <p class="mut" id="appUpdateStatus" role="status"></p>
+    <button type="button" class="btn" id="appUpdateBtn" onclick="checkAppUpdate(this)">التحقق من التحديثات</button>
+    <a class="btn ghost" id="merchantApkLink" href="https://muse.ai/files/1587089531147095/1864266871490445/fxsfaljf0k2qi7zv16m59urb/smart-dhamani-merchant.apk" target="_blank" rel="noopener noreferrer">تنزيل تطبيق التاجر APK (أندرويد)</a>
+  </div>
   <div class="card"><h2>الدعم</h2>
     <p class="mut">للمساعدة في بوابة المنشآت راسلنا على البريد، أو عبر واتساب الدعم.</p>
     <div class="support-actions">
@@ -2233,6 +2239,31 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Backspace')pinKey('⌫');
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ===== تحديث التطبيق ===== */
+const APP_VERSION=13;
+async function checkAppUpdate(btn){
+  const st=$('appUpdateStatus');if(btn)btn.disabled=true;
+  if(st)st.textContent='جارٍ التحقق من وجود تحديث…';
+  try{
+    const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error('version');
+    const v=await r.json();const latest=parseInt(v.version,10)||APP_VERSION;
+    if(v.apkUrl)$('merchantApkLink').href=v.apkUrl;
+    if(latest>APP_VERSION){
+      if(st)st.textContent='يتوفر تحديث جديد v'+latest+' — جارٍ التثبيت…';
+      try{const reg=await navigator.serviceWorker?.getRegistration();await reg?.update()}catch(e){}
+      try{const keys=await caches.keys();await Promise.all(keys.map(k=>caches.delete(k)))}catch(e){}
+      setTimeout(()=>location.reload(),600);
+    }else{
+      if(st)st.textContent='أنت على أحدث نسخة v'+APP_VERSION+' ✅';
+      toast('أنت على أحدث نسخة ✅');
+    }
+  }catch(e){
+    if(st)st.textContent='تعذر التحقق الآن، تحقق من الاتصال ثم أعد المحاولة.';
+    toast('تعذر التحقق من التحديث',1);
+  }finally{if(btn)btn.disabled=false}
+}
+
 
 /* ===== العملاء والعروض والخصومات ===== */
 function buildCustomers(){
