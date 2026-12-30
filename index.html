@@ -539,6 +539,7 @@ html,body{overflow-x:hidden}
     <div class="card" style="background:#fbfdfc;margin:12px 0">
       <b>تطبيق كود خصم عند البيع</b>
       <div class="row" style="margin-top:8px"><input id="applyCodeInput" placeholder="أدخل كود الخصم (مثال DHM15)" style="text-transform:uppercase">
+      <input id="applyCodePhone" inputmode="tel" placeholder="رقم جوال العميل (+9665...)">
       <button type="button" class="btn" style="width:auto;padding:10px 18px" onclick="applyOfferCode()">تحقق وتطبيق</button></div>
       <p class="mut" id="applyCodeResult"></p>
     </div>
@@ -2397,7 +2398,7 @@ async function saveOffer(offerId){
     promoCode:code,targetAudience:audience,category:'أخرى',validUntil:expiryDate,
     validUntilMs:Date.parse(expiryDate+'T23:59:59+03:00'),
     status:old?old.status:'active',createdAt:old?old.createdAt:new Date().toISOString(),
-    redemptionCount:old?(old.redemptionCount||0):0};
+    redemptionCount:old?(old.redemptionCount||0):0,usedBy:old&&Array.isArray(old.usedBy)?old.usedBy:[],usedAt:old&&old.usedAt?old.usedAt:{}};
   if(audience==='specific_phone'){doc.targetPhone=phone;doc.targetPhoneNormalized=phone}
   try{
     await db.doc('offers/'+id).set(doc);
@@ -2438,15 +2439,51 @@ function sendOfferWhatsApp(id){
     <b>${esc(c.name||'عميل')}</b><div class="mut" dir="ltr" style="text-align:right">${esc(c.phone)}</div></div>`).join('')}
   <button class="btn ghost" onclick="closeSheet()">إغلاق</button>`);
 }
-function applyOfferCode(){
+async function applyOfferCode(){
   const code=$('applyCodeInput').value.trim().toUpperCase(),out=$('applyCodeResult');
+  const phone=normPhone($('applyCodePhone').value);
   if(!code){out.textContent='أدخل كود الخصم أولاً.';return}
+  if(!phone){out.textContent='أدخل رقم جوال سعودي صحيح للعميل.';return}
   const o=offers.find(x=>(x.promoCode||'').toUpperCase()===code);
   if(!o){out.textContent='❌ الكود غير موجود لدى هذه المنشأة.';return}
-  const st=offerState(o)[0];
-  if(st!=='نشط'){out.textContent='❌ العرض «'+o.title+'» '+st+' ولا يمكن تطبيقه.';return}
-  out.innerHTML='✅ كود صالح: <b>'+esc(o.title)+'</b> — '+esc(offerDiscountText(o))
-    +' (ينتهي '+esc(o.validUntil||'—')+'). طبّق الخصم على الفاتورة.';
+  out.textContent='جارٍ التحقق من أهلية العميل…';
+  try{
+    // 1) أهلية العميل: ضمان واحد على الأقل لدى هذه المنشأة مرتبط
+    // برقم جواله (customerPhone/consumerPhone) أو معرفه، وبنفس vatNumber.
+    const vat=String((profile&&profile.vatNumber)||'').replace(/\D/g,'');
+    const col=db.collection('users/'+uid+'/warranties');
+    const snaps=await Promise.all([
+      col.where('consumerPhone','==',phone).get(),
+      col.where('customerPhone','==',phone).get()]).catch(()=>[null,null]);
+    let mine=[];
+    snaps.forEach(sn=>{if(sn)sn.docs.forEach(d=>mine.push(d.data()))});
+    if(!mine.length)mine=warranties.filter(w=>normPhone(w.consumerPhone||w.customerPhone||w.phone)===phone);
+    const eligible=mine.some(w=>{
+      const wv=String(w.vatNumber||'').replace(/\D/g,'');
+      return !vat||!wv||wv===vat;});
+    if(!eligible){out.textContent='❌ هذا العرض متاح فقط للعملاء الذين لديهم ضمان مسجّل لدى المنشأة في تطبيق ضماني الذكي';return}
+    // 2) عدم التكرار + 3) القبول والحفظ داخل معاملة واحدة حتى لا
+    // يستخدم العميل نفسه الكود مرتين في وقت واحد، ويبقى متاحاً لغيره.
+    const ref=db.doc('offers/'+o.id);
+    const result=await db.runTransaction(async tx=>{
+      const snap=await tx.get(ref);
+      if(!snap.exists)return 'missing';
+      const cur=snap.data();
+      const usedBy=Array.isArray(cur.usedBy)?cur.usedBy:[];
+      if(usedBy.some(p=>normPhone(p)===phone))return 'used';
+      if(offerState(cur)[0]!=='نشط')return 'inactive';
+      const now=new Date().toISOString();
+      tx.update(ref,{usedBy:[...usedBy,phone],
+        usedAt:{...(cur.usedAt||{}),[phone]:now},
+        redemptionCount:(cur.redemptionCount||0)+1});
+      return 'ok';
+    });
+    if(result==='used'){out.textContent='❌ هذا العميل استخدم كود الخصم مسبقاً';return}
+    if(result==='inactive'){out.textContent='❌ العرض «'+o.title+'» '+offerState(o)[0]+' ولا يمكن تطبيقه.';return}
+    if(result!=='ok'){out.textContent='❌ الكود غير موجود لدى هذه المنشأة.';return}
+    out.innerHTML='✅ تم قبول الخصم للعميل: <b>'+esc(o.title)+'</b> — '+esc(offerDiscountText(o))
+      +' (ينتهي '+esc(o.validUntil||'—')+'). طبّق الخصم على الفاتورة، وسُجّل استخدام العميل للكود.';
+  }catch(err){out.textContent='تعذر التحقق: '+err.message}
 }
 </script>
 </body>
