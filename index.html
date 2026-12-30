@@ -6,6 +6,8 @@
 <title>ضماني الذكي للمنشآت</title>
 <meta name="description" content="بوابة المنشآت المعتمدة — إصدار وإدارة الضمانات الإلكترونية">
 <meta name="theme-color" content="#0A5C36">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://smart-dhamani.github.io; frame-src https://accounts.google.com https://smart-dhamani.firebaseapp.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="msapplication-TileColor" content="#0A5C36">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1369,10 +1371,12 @@ document.querySelectorAll('#durChips .chip').forEach(c=>c.onclick=()=>{
   document.querySelectorAll('#durChips .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');
   $('isMonthsCustom').classList.toggle('hidden',c.dataset.m!=='custom');
   durMonths=c.dataset.m==='custom'?null:+c.dataset.m});
-function newCode(){const s='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let r='';for(let i=0;i<8;i++)r+=s[Math.floor(Math.random()*s.length)];
-  return 'DHM-ISS-'+new Date().getFullYear()+'-'+r}
-function newShortCode(){const s='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let r='';for(let i=0;i<4;i++)r+=s[Math.floor(Math.random()*s.length)];
-  return 'DHM-'+r}
+function randCodeChars(n){const s='ABCDEFGHJKMNPQRSTUVWXYZ23456789';const a=new Uint8Array(n);crypto.getRandomValues(a);
+  return [...a].map(b=>s[b%s.length]).join('')}
+function newCode(){return 'DHM-ISS-'+new Date().getFullYear()+'-'+randCodeChars(8)}
+/* 8 خانات لا 4: الكود القصير يفتح مستنداً فيه جوال العميل، و4 خانات
+   قابلة للتخمين الآلي. تطبيق الأفراد يقبل DHM- حتى 10 خانات. */
+function newShortCode(){return 'DHM-'+randCodeChars(8)}
 function newClaimToken(){const a=new Uint8Array(16);crypto.getRandomValues(a);
   return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')}
 async function uniqueShortCode(){
@@ -2314,7 +2318,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=21;
+const APP_VERSION=22;
 (function(){const l=$('appVersionLabel');if(l)l.textContent='v'+APP_VERSION;const a=$('merchantApkLink');if(a)a.href='https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk';})();
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
@@ -2506,7 +2510,7 @@ async function saveOffer(offerId){
     promoCode:code,targetAudience:audience,category:'أخرى',validUntil:expiryDate,
     validUntilMs:Date.parse(expiryDate+'T23:59:59+03:00'),
     status:old?old.status:'active',createdAt:old?old.createdAt:new Date().toISOString(),
-    redemptionCount:old?(old.redemptionCount||0):0,usedBy:old&&Array.isArray(old.usedBy)?old.usedBy:[],usedAt:old&&old.usedAt?old.usedAt:{}};
+    redemptionCount:old?(old.redemptionCount||0):0};
   if(audience==='specific_phone'){doc.targetPhone=phone;doc.targetPhoneNormalized=phone}
   try{
     await db.doc('offers/'+id).set(doc);
@@ -2520,9 +2524,9 @@ async function toggleOffer(id){
   const o=offers.find(x=>x.id===id);if(!o)return;
   const next=o.status==='paused'?'active':'paused';
   try{
-    await db.doc('offers/'+id).update({status:next});
+    await db.doc('offers/'+id).update({status:next,usedBy:firebase.firestore.FieldValue.delete(),usedAt:firebase.firestore.FieldValue.delete()});
     if(o.targetAudience==='specific_phone'&&o.targetPhoneNormalized)
-      await db.doc('offerInbox/'+o.targetPhoneNormalized+'/offers/'+id).update({status:next}).catch(()=>{});
+      await db.doc('offerInbox/'+o.targetPhoneNormalized+'/offers/'+id).update({status:next,usedBy:firebase.firestore.FieldValue.delete(),usedAt:firebase.firestore.FieldValue.delete()}).catch(()=>{});
     toast(next==='paused'?'تم إيقاف العرض':'تم تفعيل العرض ✅');
   }catch(err){toast('تعذر تحديث العرض: '+err.message,1)}
 }
@@ -2573,16 +2577,24 @@ async function applyOfferCode(){
     // 2) عدم التكرار + 3) القبول والحفظ داخل معاملة واحدة حتى لا
     // يستخدم العميل نفسه الكود مرتين في وقت واحد، ويبقى متاحاً لغيره.
     const ref=db.doc('offers/'+o.id);
+    /* أرقام من استخدموا الكود في مستند خاص بالتاجر فقط؛ مستند العرض
+       المشترك يقرأه كل مسجل فلا توضع فيه جوالات العملاء. */
+    const usageRef=db.doc('users/'+uid+'/offerUsage/'+o.id);
     const result=await db.runTransaction(async tx=>{
       const snap=await tx.get(ref);
+      const usageSnap=await tx.get(usageRef);
       if(!snap.exists)return 'missing';
       const cur=snap.data();
-      const usedBy=Array.isArray(cur.usedBy)?cur.usedBy:[];
+      const usage=usageSnap.exists?usageSnap.data():{};
+      const legacyUsed=Array.isArray(cur.usedBy)?cur.usedBy:[];
+      const usedBy=[...new Set([...(Array.isArray(usage.usedBy)?usage.usedBy:[]),...legacyUsed])];
       if(usedBy.some(p=>normPhone(p)===phone))return 'used';
       if(offerState(cur)[0]!=='نشط')return 'inactive';
       const now=new Date().toISOString();
-      tx.update(ref,{usedBy:[...usedBy,phone],
-        usedAt:{...(cur.usedAt||{}),[phone]:now},
+      tx.set(usageRef,{usedBy:[...usedBy,phone],
+        usedAt:{...(usage.usedAt||{}),...(cur.usedAt||{}),[phone]:now}});
+      tx.update(ref,{usedBy:firebase.firestore.FieldValue.delete(),
+        usedAt:firebase.firestore.FieldValue.delete(),
         redemptionCount:(cur.redemptionCount||0)+1});
       return 'ok';
     });
