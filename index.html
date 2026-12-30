@@ -74,6 +74,7 @@ nav button.on{color:var(--green);background:#e9f4ee}nav button.on svg{color:var(
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .chip{max-width:100%;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer;white-space:normal;overflow-wrap:break-word;text-align:center}
 .chip.on{background:var(--green);color:#fff;border-color:var(--green)}
+.terms-templates{margin-top:14px}.terms-templates .tt-label{font-weight:800;color:var(--green);margin-bottom:2px}.terms-templates .chip{border-color:#d4a63a;background:#fffaf0;color:var(--green)}.terms-templates .chip.on{background:var(--green);color:#fff;border-color:var(--green)}.terms-templates .chip.tt-clear{background:#fff;border-color:var(--line);color:#8a6d1f}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:none;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}
 .sheet{background:#fff;width:min(100%,640px);max-height:92dvh;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere;border-radius:22px 22px 0 0;padding:20px 18px calc(90px + env(safe-area-inset-bottom))}
@@ -499,7 +500,12 @@ html,body{overflow-x:hidden}
     </div>
     <input id="isMonthsCustom" class="hidden" type="number" min="1" max="120" placeholder="عدد الأشهر" style="margin-top:10px">
     <label>رقم جوال العميل السعودي *</label><input id="isPhone" required placeholder="05xxxxxxxx" inputmode="tel">
-    <div class="opt-field"><label>شروط الضمان</label><textarea id="isTerms" rows="3"></textarea></div>
+    <div class="opt-field"><div class="terms-templates"><div class="tt-label">قوالب شروط جاهزة:</div><div class="chips" id="termsTemplateChips">
+      <button type="button" class="chip" data-terms="agent">ضمان الوكيل (جوالات وأجهزة)</button>
+      <button type="button" class="chip" data-terms="store">ضمان المتجر (إكسسوارات)</button>
+      <button type="button" class="chip" data-terms="repair">ضمان الصيانة</button>
+      <button type="button" class="chip tt-clear" data-terms="clear">مسح / مخصص</button>
+    </div></div><label>شروط الضمان</label><textarea id="isTerms" rows="3"></textarea></div>
     </div><div class="issue-col issue-col-side">
     <div class="issue-summary" id="issueSummary" aria-live="polite"></div>
     <label>خيارات إرسال الضمان للعميل (للاستخدام لمرة واحدة)</label>
@@ -1880,6 +1886,18 @@ function fillEst(){if(!profile)return;
   const logo=profile.logoUrl||'';
   if(logo){$('brandLogo').src=logo;const pv=$('esLogoPreview');pv.src=logo;pv.style.display='block'}
   renderStaff()}
+
+const TERMS_TEMPLATES={
+agent:'الجهاز مشمول بضمان الوكيل المعتمد / الشركة المصنعة لمدة (24 شهراً) ضد عيوب الصناعة وفقاً للشروط المرفقة داخل الكرتون. في حال وجود عطل مصنعي، تتم مراجعة مركز صيانة الوكيل مباشرة مع إبراز هذه الفاتورة الرقمية وتطابق الرقم التسلسلي (IMEI). يقتصر دور المتجر على توثيق البيع وتوفير الفاتورة، ولا يتحمل مسؤولية الصيانة أو فقدان البيانات. الاستبدال والاسترجاع حسب سياسة المتجر بشرط بقاء الجهاز مغلفاً بحالته الأصلية.',
+store:'المنتج مشمول بضمان المتجر ضد عيوب الصناعة فقط ولا يشمل الكسر، السوائل، القطع، أو سوء الاستخدام. للاستفادة من الضمان يرجى إبراز هذه الفاتورة الرقمية مع إحضار المنتج بكرتونه الأصلي وجميع ملحقاته.',
+repair:'يسري الضمان على نفس العطل والقطعة المستبدلة فقط لمدة الضمان المحددة في الفاتورة، ولا يشمل أي أعطال أخرى أو التلف الناتج عن السقوط، السوائل، أو سوء الاستخدام أو فتح الجهاز خارج المتجر.',
+clear:''};
+document.querySelectorAll('#termsTemplateChips .chip').forEach(ch=>ch.onclick=()=>{
+  document.querySelectorAll('#termsTemplateChips .chip').forEach(x=>x.classList.toggle('on',x===ch));
+  $('isTerms').value=TERMS_TEMPLATES[ch.dataset.terms]||'';
+  $('isTerms').dispatchEvent(new Event('input',{bubbles:true}));
+  $('isTerms').focus();
+});
 function applyDefaults(){if(!profile)return;
   $('isTerms').value=profile.terms||'';
   if(profile.defaultCategory)$('isCategory').value=profile.defaultCategory;
@@ -2296,7 +2314,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=19;
+const APP_VERSION=20;
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
   if(st)st.textContent='جارٍ التحقق من وجود تحديث…';
