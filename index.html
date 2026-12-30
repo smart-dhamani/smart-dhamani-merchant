@@ -244,6 +244,11 @@ html,body{overflow-x:hidden}
 .sort-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .sort-row label{margin:0}
 .sort-row select{width:auto;flex:1 1 170px;max-width:340px}
+@media(max-width:480px){
+  nav#bottomNav{overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+  nav#bottomNav::-webkit-scrollbar{display:none}
+  nav#bottomNav>button{flex:0 0 auto;flex-shrink:0;min-width:64px;scroll-snap-align:start}
+}
 @media screen and (min-width:768px){
   body{padding-bottom:0}
   body.has-sidebar{padding-right:252px}
@@ -670,7 +675,7 @@ html,body{overflow-x:hidden}
     <button class="btn danger" onclick="dangerDeleteAccount()">حذف حساب المنشأة وبياناته نهائياً</button>
   </div>
   <div class="card" id="appUpdateCard"><h2>تحديث التطبيق</h2>
-    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v13</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
+    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v14</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
     <p class="mut" id="appUpdateStatus" role="status"></p>
     <button type="button" class="btn" id="appUpdateBtn" onclick="checkAppUpdate(this)">التحقق من التحديثات</button>
     <a class="btn ghost" id="merchantApkLink" href="https://muse.ai/files/1587089531147095/1864266871490445/fxsfaljf0k2qi7zv16m59urb/smart-dhamani-merchant.apk" target="_blank" rel="noopener noreferrer">تنزيل تطبيق التاجر APK (أندرويد)</a>
@@ -2240,7 +2245,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=13;
+const APP_VERSION=14;
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
   if(st)st.textContent='جارٍ التحقق من وجود تحديث…';
