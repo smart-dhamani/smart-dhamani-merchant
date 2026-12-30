@@ -687,7 +687,7 @@ html,body{overflow-x:hidden}
     <button class="btn danger" onclick="dangerDeleteAccount()">حذف حساب المنشأة وبياناته نهائياً</button>
   </div>
   <div class="card" id="appUpdateCard"><h2>تحديث التطبيق</h2>
-    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v17</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
+    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v18</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
     <p class="mut" id="appUpdateStatus" role="status"></p>
     <button type="button" class="btn" id="appUpdateBtn" onclick="checkAppUpdate(this)">التحقق من التحديثات</button>
     <a class="btn ghost" id="merchantApkLink" href="https://muse.ai/files/1587089531147095/1864266871490445/fxsfaljf0k2qi7zv16m59urb/smart-dhamani-merchant.apk" target="_blank" rel="noopener noreferrer">تنزيل تطبيق التاجر APK (أندرويد)</a>
@@ -1139,7 +1139,21 @@ async function openNotification(i){
   else if(e.warrantyId)showWarranty(e.warrantyId)}
 function itemHtml(w){const st=wState(w);return `<div class="item" onclick="showWarranty('${w.id}')">
   <b class="prod-name" dir="rtl">${esc(w.product)}</b> <span class="pill ${st[2]}">${st[1]}</span>
-  <div class="mut">فاتورة ${esc(w.invoice)} · ${esc(w.purchase)} · ينتهي ${expiry(w).toISOString().slice(0,10)}${w.consumerPhone?' · '+esc(w.consumerPhone):''}${w.issuedByName?' · أصدره '+esc(w.issuedByName):''}</div></div>`}
+  <div class="mut">فاتورة ${esc(w.invoice)} · ${esc(w.purchase)} · ينتهي ${expiry(w).toISOString().slice(0,10)}${w.consumerPhone?' · '+esc(maskPhone(w.consumerPhone)):''}${w.issuedByName?' · أصدره '+esc(w.issuedByName):''}</div></div>`}
+
+function maskPhone(v){const d=String(v||'').replace(/\D/g,'');return d.length>4?'****'+d.slice(-4):'****'}
+const RECENT_CATS=[
+ {key:'active',label:'سارية',cls:'',states:['accepted','active'],icon:'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="m9 12 2 2 4-4"/>'},
+ {key:'pending',label:'بانتظار القبول',cls:'gold',states:['pending'],icon:'<circle cx="12" cy="12" r="8.5"/><path d="M12 8v4l3 2"/>'},
+ {key:'expired',label:'منتهية',cls:'',states:['expired'],icon:'<circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6M15 9l-6 6"/>'},
+ {key:'other',label:'منقولة / أخرى',cls:'gold',states:['transferred','cancelled','rejected'],icon:'<path d="M7 8h11l-3-3M17 16H6l3 3"/>'}];
+function recentCatList(key){const c=RECENT_CATS.find(x=>x.key===key);return c?warranties.filter(w=>c.states.includes(wState(w)[0])):[]}
+function openRecentCat(key){const c=RECENT_CATS.find(x=>x.key===key);if(!c)return;const list=recentCatList(key);
+  openSheet(`<h2>${esc(c.label)} (${list.length})</h2>`+(list.slice(0,50).map(itemHtml).join('')||'<p class="mut">لا ضمانات في هذه الحالة بعد.</p>')+`<button class="btn ghost" onclick="closeSheet()">إغلاق</button>`)}
+function renderRecentHome(){const el=$('recentList');if(!el)return;
+  if(!warranties.length){el.innerHTML=`<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M12 10.2l3 1.1v2.2c0 2-1.3 3.4-3 4.2-1.7-.8-3-2.2-3-4.2v-2.2z"/><path d="m10.8 13.7 1 1 1.7-2"/></svg></div><p>لا ضمانات صادرة بعد.<br>أصدر أول ضمان لعميلك في ثوانٍ.</p><button type="button" class="btn gold" onclick="go('issue')">إصدار أول ضمان</button></div>`;return}
+  el.innerHTML='<div class="audit-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+RECENT_CATS.map(c=>{const n=recentCatList(c.key).length;
+    return `<button type="button" class="audit-cat" onclick="openRecentCat('${c.key}')" aria-label="${esc(c.label)}"><span class="count-badge show">${n}</span><span class="s3d ${c.cls}"><svg viewBox="0 0 24 24" aria-hidden="true">${c.icon}</svg></span>${esc(c.label)}</button>`}).join('')+'</div><p class="mut" style="margin:10px 2px 0">اضغط أي أيقونة لعرض ضمانات حالتها فقط.</p>'}
 function renderAll(){
   const today=new Date().toISOString().slice(0,10);
   const yesterday=new Date(Date.now()-864e5).toISOString().slice(0,10);
@@ -1155,7 +1169,7 @@ function renderAll(){
   $('stClaims').textContent=openClaims;setBadge('claimsBadge',openClaims);
   setBadge('bellBadge',unreadNotifCount());setBadge('quickClaimsBadge',openClaims);
   $('stTransferred').textContent=warranties.filter(w=>isAcceptedW(w)).length;
-  $('recentList').innerHTML=warranties.slice(0,5).map(itemHtml).join('')||`<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M12 10.2l3 1.1v2.2c0 2-1.3 3.4-3 4.2-1.7-.8-3-2.2-3-4.2v-2.2z"/><path d="m10.8 13.7 1 1 1.7-2"/></svg></div><p>لا ضمانات صادرة بعد.<br>أصدر أول ضمان لعميلك في ثوانٍ.</p><button type="button" class="btn gold" onclick="go('issue')">إصدار أول ضمان</button></div>`;
+  renderRecentHome();
   renderRegistry();renderClaims();renderAuditHome();renderStaffStats();renderCustomers();renderOffers();suggestInvoice();applyRoleUI();
 }
 function renderStaffStats(){
@@ -2281,7 +2295,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=17;
+const APP_VERSION=18;
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
   if(st)st.textContent='جارٍ التحقق من وجود تحديث…';
