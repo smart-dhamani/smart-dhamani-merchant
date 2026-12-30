@@ -7,6 +7,7 @@
 <meta name="description" content="بوابة المنشآت المعتمدة — إصدار وإدارة الضمانات الإلكترونية">
 <meta name="theme-color" content="#0A5C36">
 <meta name="msapplication-TileColor" content="#0A5C36">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
@@ -2295,7 +2296,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=18;
+const APP_VERSION=19;
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
   if(st)st.textContent='جارٍ التحقق من وجود تحديث…';
