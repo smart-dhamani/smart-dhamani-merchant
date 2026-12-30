@@ -145,6 +145,14 @@ video{width:100%;height:auto;border-radius:14px;background:#000}
 .audit-item:last-child{border-bottom:0}
 .audit-dot{flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:var(--gold);margin-top:5px}
 .audit-item .when{color:var(--mut);font-size:12px;white-space:nowrap}
+.audit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.audit-cat{position:relative;border:1.5px solid var(--line);background:#fbfdfc;border-radius:18px;padding:14px 4px 11px;font:inherit;font-size:12.5px;font-weight:800;color:var(--ink);cursor:pointer;text-align:center;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.audit-cat:active{transform:scale(1.06) translateY(-2px)}
+.audit-cat .s3d{width:48px;height:48px;border-radius:15px;margin-bottom:6px}
+.audit-cat .s3d svg{width:26px;height:26px}
+.audit-cat .count-badge{position:absolute;top:8px;inset-inline-end:8px}
+@media(max-width:360px){.audit-grid{gap:7px}.audit-cat{font-size:11.5px;padding:11px 2px 9px}.audit-cat .s3d{width:42px;height:42px}}
+@media(min-width:768px){.audit-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-weight:700;font-size:14.5px}
 .switch-row small{display:block;color:var(--mut);font-weight:600;font-size:12.5px;margin-top:2px}
 .switch{position:relative;flex:0 0 auto;width:52px;height:30px;appearance:none;-webkit-appearance:none;background:#cfdcd3;border-radius:999px;cursor:pointer;transition:background .2s;margin:0;padding:0;border:0}
@@ -679,7 +687,7 @@ html,body{overflow-x:hidden}
     <button class="btn danger" onclick="dangerDeleteAccount()">حذف حساب المنشأة وبياناته نهائياً</button>
   </div>
   <div class="card" id="appUpdateCard"><h2>تحديث التطبيق</h2>
-    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v16</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
+    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v17</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
     <p class="mut" id="appUpdateStatus" role="status"></p>
     <button type="button" class="btn" id="appUpdateBtn" onclick="checkAppUpdate(this)">التحقق من التحديثات</button>
     <a class="btn ghost" id="merchantApkLink" href="https://muse.ai/files/1587089531147095/1864266871490445/fxsfaljf0k2qi7zv16m59urb/smart-dhamani-merchant.apk" target="_blank" rel="noopener noreferrer">تنزيل تطبيق التاجر APK (أندرويد)</a>
@@ -935,7 +943,7 @@ function startDataListeners(){
     err=>toast('تعذر جلب الضمانات: '+err.message,1)));
   dataUnsubs.push(db.collection('offers').where('merchantUid','==',uid).onSnapshot(s=>{
     offers=s.docs.map(d=>({id:d.id,...d.data()}))
-      .sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));renderOffers()},()=>{}));
+      .sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));renderOffers();renderAuditHome()},()=>{}));
   dataUnsubs.push(db.collection('users/'+uid+'/merchantClaims').onSnapshot(s=>{
     manualClaims=s.docs.map(d=>mapClaimDoc(d.id,d.data(),'manual'));mergeClaims();renderAll()},
     err=>toast('تعذر جلب المطالبات المسجلة يدوياً: '+err.message,1)));
@@ -1185,14 +1193,38 @@ function auditEvents(){
   });
   return events.filter(e=>e.at).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
 }
-function renderAuditHome(){
-  const el=$('auditHomeList');if(!el)return;
-  const events=auditEvents().slice(0,8);
-  el.innerHTML=events.map(e=>`<div class="audit-item"><span class="audit-dot"></span>
-    <div style="flex:1;min-width:0"><b>${esc(auditLabel(e.action))}</b>
+const AUDIT_CATS=[
+ {key:'issued',label:'ضمانات صادرة',cls:'',actions:['warranty_issued','correct_resend','warranty_edited','code_rotated'],icon:'<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/>'},
+ {key:'accepted',label:'قبول ونقل',cls:'gold',actions:['issued_link_accepted','transfer_accepted','transfer_claimed','warranty_transferred'],icon:'<path d="m5 12 4 4L19 6"/>'},
+ {key:'claims',label:'مطالبات وصيانة',cls:'',actions:['claim_created','claim_updated','maintenance_added'],icon:'<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6l-3 3-2.5-.5-.5-2.5z"/>'},
+ {key:'offers',label:'عروض وخصومات',cls:'gold',actions:['__offer__'],icon:'<path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1.8"/>'},
+ {key:'other',label:'أحداث أخرى',cls:'',actions:[],icon:'<circle cx="12" cy="12" r="8.5"/><path d="M12 8v4l3 2"/>'}];
+function auditCatEvents(key){
+  if(key==='offers')return offers.map(o=>({action:'__offer__',at:o.createdAt||'',title:o.title||'عرض',
+    label:'عرض '+(typeof offerState==='function'?offerState(o)[0]:''),by:o.promoCode||''}))
+    .filter(e=>e.at).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  const cat=AUDIT_CATS.find(c=>c.key===key),known=AUDIT_CATS.flatMap(c=>c.actions);
+  return auditEvents().filter(e=>key==='other'?!known.includes(e.action):cat.actions.includes(e.action));
+}
+function openAuditCat(key){
+  const cat=AUDIT_CATS.find(c=>c.key===key);if(!cat)return;
+  const events=auditCatEvents(key).slice(0,50);
+  openSheet(`<h2>${esc(cat.label)} (${auditCatEvents(key).length})</h2>`+
+    (events.map(e=>`<div class="audit-item"><span class="audit-dot"></span>
+    <div style="flex:1;min-width:0"><b>${esc(e.label||auditLabel(e.action))}</b>
     <div class="mut">${esc(e.title)}${e.by?' · '+esc(e.by):''}</div></div>
     <span class="when">${esc(fmtWhen(e.at))}</span></div>`).join('')
-    ||'<p class="mut">لا أحداث مسجلة بعد. تظهر هنا أحداث الإصدار والقبول والمطالبات الحقيقية.</p>';
+    ||'<p class="mut">لا أحداث في هذا النوع بعد.</p>')
+    +`<button class="btn ghost" onclick="closeSheet()">إغلاق</button>`);
+}
+function renderAuditHome(){
+  const el=$('auditHomeList');if(!el)return;
+  el.innerHTML='<div class="audit-grid">'+AUDIT_CATS.map(c=>{
+    const n=auditCatEvents(c.key).length;
+    return `<button type="button" class="audit-cat" onclick="openAuditCat('${c.key}')" aria-label="${esc(c.label)}">
+      <span class="count-badge show">${n}</span>
+      <span class="s3d ${c.cls}"><svg viewBox="0 0 24 24" aria-hidden="true">${c.icon}</svg></span>${esc(c.label)}</button>`;
+  }).join('')+'</div><p class="mut" style="margin:10px 2px 0">اضغط أي أيقونة لعرض تفاصيل نوعها فقط.</p>';
 }
 $('searchBox').oninput=renderRegistry;
 document.querySelectorAll('#filterChips .chip').forEach(c=>c.onclick=()=>{
@@ -2249,7 +2281,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=16;
+const APP_VERSION=17;
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
   if(st)st.textContent='جارٍ التحقق من وجود تحديث…';
