@@ -73,7 +73,13 @@ nav button.on{color:var(--green);background:#e9f4ee}nav button.on svg{color:var(
 .chip.on{background:var(--green);color:#fff;border-color:var(--green)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:none;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}
-.sheet{background:#fff;width:min(100%,640px);max-height:92dvh;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.sheet{background:#fff;width:min(100%,640px);max-height:92dvh;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere;border-radius:22px 22px 0 0;padding:20px 18px calc(90px + env(safe-area-inset-bottom))}
+.prod-name{unicode-bidi:plaintext}
+.claim-warranty{margin-top:10px;background:#eef7f1;border:1px solid #d7eadd;border-radius:14px;padding:10px 12px}
+.claim-warranty h4{margin:0 0 8px;font-size:14px;color:#0f4c2c}
+.claim-warranty .cw-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px}
+.claim-warranty .cw-grid span{color:#5b6b60}
+.claim-media{margin-top:10px}.claim-media img,.claim-media video{max-width:100%;border-radius:12px;display:block}
 #qrbox{display:flex;justify-content:center;padding:14px;background:#fff;border:2px dashed var(--gold);border-radius:16px;margin:12px 0}
 #qrbox img,#qrbox canvas{width:min(220px,100%);height:auto;aspect-ratio:1}
 .toast{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;left:14px;z-index:60;background:var(--green);color:#fff;border-radius:14px;padding:13px 16px;font-weight:700;display:none;box-shadow:0 6px 24px rgba(0,0,0,.25);overflow-wrap:anywhere}
@@ -118,7 +124,7 @@ video{width:100%;height:auto;border-radius:14px;background:#000}
 .scan-btn{display:flex;align-items:center;justify-content:center;gap:8px}
 @media(max-width:360px){.quick-grid{gap:8px}.quick-card{font-size:12px;padding:11px 4px 10px}.s3d{width:48px;height:48px;border-radius:15px}.s3d svg{width:26px;height:26px}.send-grid{gap:8px}}
 @media(min-width:700px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:360px){main{padding:12px 10px}.card{padding:13px}header{gap:9px;padding-inline:12px}header img{width:44px;height:44px}header h1{font-size:16px}.badge{font-size:11px}.stats{gap:8px}.stat{padding:10px 6px}.stat b{font-size:24px}.stat span{font-size:12px}nav button{font-size:11px;padding-inline:1px}nav button svg{width:21px;height:21px}.header-actions{gap:6px}.icon-btn{width:38px;height:38px;border-radius:12px}header h1{font-size:15px}.row{gap:8px}.chip{padding:8px 11px}.sheet{padding:17px 14px calc(17px + env(safe-area-inset-bottom))}}
+@media(max-width:360px){main{padding:12px 10px}.card{padding:13px}header{gap:9px;padding-inline:12px}header img{width:44px;height:44px}header h1{font-size:16px}.badge{font-size:11px}.stats{gap:8px}.stat{padding:10px 6px}.stat b{font-size:24px}.stat span{font-size:12px}nav button{font-size:11px;padding-inline:1px}nav button svg{width:21px;height:21px}.header-actions{gap:6px}.icon-btn{width:38px;height:38px;border-radius:12px}header h1{font-size:15px}.row{gap:8px}.chip{padding:8px 11px}.sheet{padding:17px 14px calc(90px + env(safe-area-inset-bottom))}}
 
 /* ===== Phase 2: status / sync / RBAC / settings ===== */
 .pill.ok{background:#e2f4e8;color:#0a6b3a;border:1px solid #9fd8b4}
@@ -271,7 +277,7 @@ html,body{overflow-x:hidden}
   .chips.scroll .chip{flex:0 1 auto}
   #authView .card,#onboardView .card{max-width:580px;margin-inline:auto}
   .modal{align-items:stretch;justify-content:flex-end}
-  .sheet{width:min(480px,92vw);max-height:none;height:100dvh;border-radius:0 22px 22px 0;padding:24px 22px calc(24px + env(safe-area-inset-bottom));box-shadow:-8px 0 30px rgba(0,0,0,.25)}
+  .sheet{width:min(480px,92vw);max-height:none;height:100dvh;border-radius:0 22px 22px 0;padding:24px 22px calc(90px + env(safe-area-inset-bottom));box-shadow:-8px 0 30px rgba(0,0,0,.25)}
   .who-wrap{max-width:1020px}
   .who-cols{display:grid;grid-template-columns:1.15fr .85fr;gap:30px;align-items:start}
   .who-people{display:block}
@@ -755,6 +761,48 @@ function serialError(v){v=String(v||'').trim();if(!v)return null;
   if(!/^[A-Za-z0-9-]+$/.test(v))return 'الرقم التسلسلي يقبل الحروف الإنجليزية والأرقام والشرطة فقط.';
   return null}
 function expiry(w){const d=new Date(w.purchase+'T00:00:00');d.setMonth(d.getMonth()+(+w.months||12));return d}
+
+/* ===== طبقة قراءة/كتابة آمنة (Data Adapter) =====
+   تضمن الحقول الأساسية دائماً بقيم افتراضية آمنة، وتحفظ أي حقل
+   جديد مستقبلاً كما هو (يُتجاهل بأمان أو يُعرض إن كان معروفاً). */
+const SCHEMA_VERSION=1;
+const CORE_FIELDS=['vatNumber','invoiceNumber','serialNumber','purchaseDate','expiryDate','productName','status','transferId'];
+function safeStr(v){return v==null?'':String(v)}
+function coreDefaults(o){
+  o.vatNumber=safeStr(o.vatNumber);
+  o.invoiceNumber=safeStr(o.invoiceNumber||o.invoice);
+  o.serialNumber=safeStr(o.serialNumber);
+  o.purchaseDate=safeStr(o.purchaseDate||o.purchase);
+  o.expiryDate=safeStr(o.expiryDate);
+  if(!o.expiryDate&&o.purchaseDate){try{o.expiryDate=expiry({purchase:o.purchaseDate,months:o.months}).toISOString().slice(0,10)}catch(_){}}
+  o.productName=safeStr(o.productName||o.product||o.warrantyProduct);
+  o.status=safeStr(o.status)||'new';
+  o.transferId=safeStr(o.transferId||o.claimCode);
+  return o}
+function mapWarrantyDoc(id,data){const o={...(data||{}),id};
+  coreDefaults(o);
+  o.invoice=o.invoice||o.invoiceNumber;o.product=o.product||o.productName;
+  o.purchase=o.purchase||o.purchaseDate;
+  return o}
+function mapClaimDoc(id,data,source){const o={...(data||{}),id,_source:source};
+  coreDefaults(o);
+  o.invoice=o.invoice||o.invoiceNumber;
+  o.claimMediaUrl=safeStr(o.claimMediaUrl||o.attachmentUrl||o.mediaUrl||o.attachment?.url);
+  o.attachmentName=safeStr(o.attachmentName);
+  return o}
+/* قبل الحفظ: نفس الحقول الأساسية بأسمائها المعتمدة دون حذف أي حقل إضافي */
+function toWarrantyDoc(w){const o={...w};coreDefaults(o);
+  o.invoice=o.invoice||o.invoiceNumber;o.product=o.product||o.productName;
+  o.purchase=o.purchase||o.purchaseDate;o.schemaVersion=SCHEMA_VERSION;
+  if(!w.status)delete o.status;/* لا نفرض حالة على نسخة المستهلك */
+  return cleanWarrantyDoc(o)}
+let schemaChecked=false;
+async function checkSchemaVersion(){
+  if(schemaChecked)return;schemaChecked=true;
+  try{const snap=await db.doc('config/appMeta').get();
+    if(snap.exists){const v=+snap.data().schemaVersion||1;
+      if(v>SCHEMA_VERSION)toast('يتوفر تحديث جديد لبنية البيانات، حدّث التطبيق للاستمرار بتوافق كامل.',1)}
+  }catch(_){/* لا مستند إعدادات بعد أو لا صلاحية: التوافق الحالي كافٍ */}}
 function isAcceptedW(w){return w.consumerAcceptanceStatus==='accepted'||w.deliveryStatus==='claimed_via_qr'||w.status==='accepted'}
 function isTransferredW(w){return w.transferredOut===true||w.transferred===true||w.deliveryStatus==='transferred'
   ||(w.auditLog||[]).some(e=>['warranty_transferred','transfer_accepted','transfer_claimed'].includes(e.action))}
@@ -865,21 +913,24 @@ $('onboardForm').onsubmit=async e=>{e.preventDefault();
   }catch(err){toast('تعذر حفظ الإعداد: '+err.message,1)}};
 function startDataListeners(){
   dataUnsubs.forEach(u=>u());dataUnsubs=[];
-  dataUnsubs.push(db.collection('users/'+uid+'/warranties').onSnapshot(s=>{warranties=s.docs.map(d=>({id:d.id,...d.data()}))
+  checkSchemaVersion();
+  dataUnsubs.push(db.collection('users/'+uid+'/warranties').onSnapshot(s=>{warranties=s.docs.map(d=>mapWarrantyDoc(d.id,d.data()))
     .sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));watchPendingTransfers();renderAll()},
     err=>toast('تعذر جلب الضمانات: '+err.message,1)));
   dataUnsubs.push(db.collection('offers').where('merchantUid','==',uid).onSnapshot(s=>{
     offers=s.docs.map(d=>({id:d.id,...d.data()}))
       .sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));renderOffers()},()=>{}));
   dataUnsubs.push(db.collection('users/'+uid+'/merchantClaims').onSnapshot(s=>{
-    manualClaims=s.docs.map(d=>({id:d.id,...d.data(),_source:'manual'}));mergeClaims();renderAll()},
+    manualClaims=s.docs.map(d=>mapClaimDoc(d.id,d.data(),'manual'));mergeClaims();renderAll()},
     err=>toast('تعذر جلب المطالبات المسجلة يدوياً: '+err.message,1)));
   dataUnsubs.push(db.collection('merchantClaims').where('merchantId','==',uid).onSnapshot(s=>{
     const before=sharedClaims.length;
-    sharedClaims=s.docs.map(d=>({id:d.id,...d.data(),_source:'shared'}));mergeClaims();renderAll();
+    sharedClaims=s.docs.map(d=>mapClaimDoc(d.id,d.data(),'shared'));mergeClaims();renderAll();
     if(before&&sharedClaims.length>before&&profile.notificationsEnabled!==false&&profile.notifyClaims!==false)
       toast('وصلت مطالبة عميل جديدة 🔔')},
     err=>toast('تعذر جلب مطالبات العملاء: '+err.message,1)));
+  dataUnsubs.push(db.collection('transfers').where('fromUid','==',uid).onSnapshot(s=>{
+    s.docs.forEach(d=>{const t=d.data();if(t.claimed&&t.warrantyId)applyTransferDecision(t.warrantyId,t)})},()=>{}));
   dataUnsubs.push(db.collection('users/'+uid+'/quickPresets').onSnapshot(s=>{
     quickPresets=s.docs.map(d=>({id:d.id,...d.data()}))
       .sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));renderPresets()},()=>{}));
@@ -900,9 +951,10 @@ async function fetchAll(notify=true){
     db.collection('users/'+uid+'/quickPresets').get().catch(()=>null),
     db.doc('users/'+uid+'/merchantMeta/counters').get().catch(()=>null),
     db.doc('users/'+uid+'/merchantMeta/notifications').get().catch(()=>null)]);
-  warranties=wSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
-  manualClaims=mSnap.docs.map(d=>({id:d.id,...d.data(),_source:'manual'}));
-  sharedClaims=sSnap.docs.map(d=>({id:d.id,...d.data(),_source:'shared'}));
+  checkSchemaVersion();
+  warranties=wSnap.docs.map(d=>mapWarrantyDoc(d.id,d.data())).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+  manualClaims=mSnap.docs.map(d=>mapClaimDoc(d.id,d.data(),'manual'));
+  sharedClaims=sSnap.docs.map(d=>mapClaimDoc(d.id,d.data(),'shared'));
   if(qSnap){quickPresets=qSnap.docs.map(d=>({id:d.id,...d.data()}))
     .sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));renderPresets()}
   if(cSnap&&cSnap.exists){const d=cSnap.data();invoiceCounter={year:+d.invoiceYear||0,seq:+d.invoiceSeq||0}}
@@ -1062,7 +1114,7 @@ async function openNotification(i){
   if(e.type==='claim')go('claims');
   else if(e.warrantyId)showWarranty(e.warrantyId)}
 function itemHtml(w){const st=wState(w);return `<div class="item" onclick="showWarranty('${w.id}')">
-  <b>${esc(w.product)}</b> <span class="pill ${st[2]}">${st[1]}</span>
+  <b class="prod-name" dir="rtl">${esc(w.product)}</b> <span class="pill ${st[2]}">${st[1]}</span>
   <div class="mut">فاتورة ${esc(w.invoice)} · ${esc(w.purchase)} · ينتهي ${expiry(w).toISOString().slice(0,10)}${w.consumerPhone?' · '+esc(w.consumerPhone):''}${w.issuedByName?' · أصدره '+esc(w.issuedByName):''}</div></div>`}
 function renderAll(){
   const today=new Date().toISOString().slice(0,10);
@@ -1270,7 +1322,7 @@ async function uniqueShortCode(){
 function cleanWarrantyDoc(w){const o={...w};Object.keys(o).forEach(k=>{if(o[k]===undefined||o[k]===null||o[k]==='')delete o[k]});return o}
 async function publishLink(w){
   const now=new Date(), exp=new Date(now.getTime()+24*3600*1000);
-  const snap={...w};Object.keys(snap).forEach(k=>{if(snap[k]===undefined||snap[k]===null||snap[k]==='')delete snap[k]});
+  const snap=toWarrantyDoc(w);
   const docFor=code=>({code,id:code,warrantyId:w.id,warrantySnapshot:snap,
     fromOwner:(profile.merchantName||'').slice(0,200),fromUid:uid,
     originalInvoiceFingerprint:(w.vatNumber||'')+'|'+w.invoice+'|'+w.purchase,
@@ -1305,7 +1357,7 @@ $('issueForm').onsubmit=async e=>{e.preventDefault();
       invoice:$('isInvoice').value.trim(),serialNumber:$('isSerial').value.trim(),
       purchase:new Date().toISOString().slice(0,10),months,price:$('isPrice').value.trim(),
       category:$('isCategory').value,notes:$('isTerms').value.trim(),warrantyTerms:$('isTerms').value.trim(),
-      consumerPhone:phone,merchantCR:profile.merchantCR||'',vatNumber:profile.vatNumber||'',
+      consumerPhone:phone,merchantCR:profile.merchantCR||'',vatNumber:String(profile.vatNumber||'').replace(/\D/g,''),
       storePhone:profile.phone||'',merchantCity:profile.city||'',merchantAddress:profile.address||'',
       issuedByMerchant:true,deliveryStatus:'pending_claim',claimCode:newCode(),
       claimToken:newClaimToken(),shortCode:await uniqueShortCode(),tokenUsed:false,tokenExpiresAt:expiresIso,
@@ -1315,7 +1367,7 @@ $('issueForm').onsubmit=async e=>{e.preventDefault();
       consumerAcceptanceStatus:'pending_acceptance',ownerId:uid,merchantId:uid,
       createdAt:new Date().toISOString()};
     w.auditLog[0].details=w.claimCode;
-    await db.doc('users/'+uid+'/warranties/'+id).set(cleanWarrantyDoc(w));
+    await db.doc('users/'+uid+'/warranties/'+id).set(toWarrantyDoc(w));
     const url=await publishLink(w);
     reserveInvoiceSeq(w.invoice).catch(()=>{});
     if(!warranties.some(x=>x.id===w.id)){warranties.unshift(w);renderAll()}
@@ -1326,7 +1378,7 @@ $('issueForm').onsubmit=async e=>{e.preventDefault();
   btn.disabled=false;btn.textContent='إصدار الضمان وتوليد QR'};
 function showIssued(w,url){
   const msg=`فاتورة صادرة من ${w.store} عبر ضماني الذكي.\nالمنتج: ${w.product}\nافتح الرابط وسجّل دخولك بحسابك الفرد لقبول الفاتورة وحفظ الضمان أو رفضه:\n${url}\nأو أدخل الكود القصير في تطبيق الأفراد: ${w.shortCode||''}\nالرابط والكود مؤقتان صالحان 24 ساعة ويُستخدمان مرة واحدة.`;
-  openSheet(`<h2>تم إصدار الضمان — بانتظار قبول العميل</h2>
+  openSheet(`<h2>تم إصدار الضمان — بانتظار قبول العميل</h2>${String(w.vatNumber||'').length!==15?'<p class="mut">تنبيه: الرقم الضريبي في إعدادات المنشأة ليس 15 رقماً، أكمله من تبويب المنشأة.</p>':''}
     <p class="mut">سلّم الضمان للعميل ${esc(w.consumerPhone)} بإحدى القنوات التالية (مرة واحدة، صالحة 24 ساعة):</p>
     <div id="qrbox"></div>
     <p class="center mut">باركود QR بالمحل — يمسحه العميل بحسابه</p>
@@ -1346,7 +1398,7 @@ $('modal').onclick=e=>{if(e.target.id==='modal')closeSheet()};
 function showWarranty(id){const w=warranties.find(x=>x.id===id);if(!w)return;const st=wState(w);
   const audit=[...(w.auditLog||[])].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   const pending=st[0]==='pending';
-  openSheet(`<h2>${esc(w.product)}</h2><span class="pill ${st[2]}">${st[1]}</span>
+  openSheet(`<h2 class="prod-name" dir="rtl">${esc(w.product)}</h2><span class="pill ${st[2]}">${st[1]}</span>
   ${[['المنشأة',w.store],['رقم الفاتورة',w.invoice],['الماركة',w.brand],['الرقم التسلسلي',w.serialNumber],
      ['تاريخ الشراء',w.purchase],['مدة الضمان',w.months+' شهر'],['تاريخ الانتهاء',expiry(w).toISOString().slice(0,10)],
      ['السعر',w.price?w.price+' ر.س':''],['جوال العميل',w.consumerPhone],
@@ -1427,7 +1479,7 @@ async function saveEditPending(id){
     delete nw.publicVerifyToken;delete nw.publicVerifyCreatedAt;
     delete nw.consumerDecisionAt;delete nw.claimedAt;delete nw.consumerRejectionReason;
     delete nw.acceptedBy;delete nw.acceptedPhoneNormalized;delete nw.claimChannel;delete nw.acceptedAt;
-    await db.doc('users/'+uid+'/warranties/'+newId).set(cleanWarrantyDoc(nw));
+    await db.doc('users/'+uid+'/warranties/'+newId).set(toWarrantyDoc(nw));
     [old.claimCode,old.shortCode].filter(Boolean).forEach(code=>db.doc('transfers/'+code).delete().catch(()=>{}));
     await db.doc('users/'+uid+'/warranties/'+id).delete().catch(()=>{});
     warranties=warranties.filter(x=>x.id!==id);warranties.unshift(nw);renderAll();
@@ -1672,6 +1724,21 @@ function claimTime(c){const v=c.createdAt||c.updatedAt;
   const t=typeof v==='number'?v:Date.parse(v||'');return isNaN(t)?0:t}
 function mergeClaims(){claims=[...sharedClaims,...manualClaims]
   .sort((a,b)=>claimTime(b)-claimTime(a))}
+
+function claimWarrantyCard(c){
+  const exp=c.expiryDate||'';
+  const active=exp?new Date(exp+'T23:59:59')>=new Date():null;
+  const rows=[['المنتج',c.productName],['الرقم التسلسلي / IMEI',c.serialNumber],
+    ['رقم الفاتورة',c.invoiceNumber],['تاريخ الشراء',c.purchaseDate],
+    ['تاريخ انتهاء الضمان',exp],['حالة الضمان',active==null?'':active?'ساري':'منتهي']];
+  const media=c.claimMediaUrl
+    ?(/\.mp4($|\?)|video/i.test(c.claimMediaUrl)
+      ?`<div class="claim-media"><video controls src="${esc(c.claimMediaUrl)}"></video></div>`
+      :`<div class="claim-media"><img alt="صورة العطل" src="${esc(c.claimMediaUrl)}"></div>`)
+    :(c.attachmentName?`<div class="mut">مرفق العميل: ${esc(c.attachmentName)} (الملف على جهاز العميل)</div>`:'');
+  return `<div class="claim-warranty"><h4>تفاصيل الضمان المرفقة</h4><div class="cw-grid">${
+    rows.map(([k,v])=>`<div><span>${k}: </span><b class="prod-name" dir="rtl">${esc(v||'—')}</b></div>`).join('')
+  }</div>${media}</div>`}
 function renderClaims(){
   const cq=claimQuery.trim().toLowerCase();
   const rows=claims.map((c,i)=>({c,i})).filter(({c})=>!cq||[c.warrantyProduct,c.product,c.productName,c.invoice,c.invoiceNumber,c.serialNumber,c.customerPhone,c.consumerPhone,c.phone,c.issueDescription,c.description,c.refNumber].map(v=>String(v||'').toLowerCase()).join(' ').includes(cq));
@@ -1685,13 +1752,14 @@ function renderClaims(){
     const invoice=c.invoice||c.invoiceNumber||'';
     const description=c.issueDescription||c.description||c.details||c.message||'';
     return `<div class="item claim-item" style="cursor:default"><div class="claim-info">
-    <b>${esc(c.warrantyProduct||c.product||c.productName||'مطالبة')}</b>
+    <b class="prod-name" dir="rtl">${esc(c.warrantyProduct||c.product||c.productName||'مطالبة')}</b>
     <span class="pill ${status==='closed'||status==='rejected'?'tr':'pend'}">${esc(claimStatus[rawStatus]||claimStatus[status]||rawStatus)}</span>
     <span class="pill">${c._source==='shared'?'واردة من العميل':'مسجلة يدوياً'}</span>
     <div class="claim-steps">${CLAIM_STAGES.map((label,si)=>
       `<span class="${si<claimStage(rawStatus)?'done':si===claimStage(rawStatus)?'now':''}">${label}</span>`).join('')}</div>
     ${(customerName||customerPhone)?`<div class="mut">العميل: ${esc(customerName)}${customerName&&customerPhone?' · ':''}${customerPhone?`<span dir="ltr">${esc(customerPhone)}</span>`:''}</div>`:''}
     <div class="mut">${esc(description)}${invoice?' · فاتورة '+esc(invoice):''}${c.serialNumber?' · تسلسلي '+esc(c.serialNumber):''}${c.refNumber?' · مرجع '+esc(c.refNumber):''}</div>
+    ${claimWarrantyCard(c)}
     ${(c.technicalReply||c.merchantReply)?`<div class="mut">الرد الفني: ${esc(c.technicalReply||c.merchantReply)}</div>`:''}
     </div><div class="claim-edit"><label>الحالة</label><select id="cs-${i}">${options.map(k=>
       `<option value="${esc(k)}" ${status===k?'selected':''}>${esc(claimStatus[k]||k)}</option>`).join('')}</select>
@@ -1724,6 +1792,8 @@ $('claimForm').onsubmit=async e=>{e.preventDefault();
     warrantyProduct:$('clProduct').value.trim(),invoice:$('clInvoice').value.trim(),
     serialNumber:$('clSerial').value.trim(),contactPhone:normPhone($('clPhone').value)||$('clPhone').value.trim(),
     issueDescription:$('clDesc').value.trim(),status:'new',merchantId:uid,store:profile.merchantName||'',
+    vatNumber:String(profile.vatNumber||'').replace(/\D/g,''),invoiceNumber:$('clInvoice').value.trim(),
+    productName:$('clProduct').value.trim(),purchaseDate:'',expiryDate:'',transferId:'',schemaVersion:SCHEMA_VERSION,
     issuedByName:session?session.name:'',issuedByStaffId:session?session.staffId:'',issuedByRole:session?session.role:'',
     auditLog:[auditEntry('claim_created','')],
     createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
