@@ -53,6 +53,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--green2);border-c
 .stat-icon.gold{background:#f7efdd;color:#9a7a35}.stat-icon.gray{background:#eef1ef;color:#66766c}
 .stat-delta{display:block;margin-top:3px;font-size:12px!important;font-weight:800;color:var(--green2)!important}
 .stat-delta.down{color:var(--bad)!important}
+button.stat{font:inherit;width:100%;height:100%;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease}
+button.stat:active{transform:scale(.96);border-color:var(--gold);box-shadow:0 4px 14px rgba(197,160,89,.35)}
+button.stat:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.stat-go{display:block;margin-top:6px;font-size:11px!important;font-weight:800;color:#9a7a35!important}
 .issue-cta{display:flex;align-items:center;justify-content:center;gap:12px;text-align:center}
 .issue-cta svg{width:26px;height:26px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round}
 .issue-cta small{display:block;font-size:13px;font-weight:700;opacity:.78;margin-top:2px}
@@ -468,10 +472,10 @@ html,body{overflow-x:hidden}
 <!-- HOME -->
 <section class="view on" id="view-home">
   <div class="stats" id="statsGrid" data-perm="stats">
-    <div class="stat"><div class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/></svg></div><b id="stToday">0</b><span>صادرة اليوم</span><span class="stat-delta" id="stTodayDelta">0%</span></div>
-    <div class="stat"><div class="stat-icon gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.5V11c0 4.8-3 8.2-7 10-4-1.8-7-5.2-7-10V5.5z"/><path d="m9 11.5 2 2 4-4.5"/></svg></div><b id="stActive">0</b><span>ضمانات نشطة</span></div>
-    <div class="stat"><div class="stat-icon gray"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5-3.8l-2.7 2.7 1 2.6 2.6-1a4 4 0 0 1-5.2 4.6L7 19.8a2 2 0 0 1-2.8-2.8l8.2-8.2a4 4 0 0 1 2.1-2.3z"/></svg></div><b id="stClaims">0</b><span>مطالبات مفتوحة</span></div>
-    <div class="stat"><div class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h11l-3-3M17 16H6l3 3"/></svg></div><b id="stTransferred">0</b><span>مقبولة من العملاء</span></div>
+    <button type="button" class="stat" onclick="openStat('today')" aria-label="عرض الضمانات الصادرة اليوم في السجل"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/></svg></span><b id="stToday">0</b><span>صادرة اليوم</span><span class="stat-delta" id="stTodayDelta">0%</span><span class="stat-go">عرض ‹</span></button>
+    <button type="button" class="stat" onclick="openStat('active')" aria-label="عرض الضمانات النشطة في السجل"><span class="stat-icon gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.5V11c0 4.8-3 8.2-7 10-4-1.8-7-5.2-7-10V5.5z"/><path d="m9 11.5 2 2 4-4.5"/></svg></span><b id="stActive">0</b><span>ضمانات نشطة</span><span class="stat-go">عرض ‹</span></button>
+    <button type="button" class="stat" onclick="openStat('claims')" aria-label="عرض المطالبات المفتوحة"><span class="stat-icon gray"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5-3.8l-2.7 2.7 1 2.6 2.6-1a4 4 0 0 1-5.2 4.6L7 19.8a2 2 0 0 1-2.8-2.8l8.2-8.2a4 4 0 0 1 2.1-2.3z"/></svg></span><b id="stClaims">0</b><span>مطالبات مفتوحة</span><span class="stat-go">عرض ‹</span></button>
+    <button type="button" class="stat" onclick="openStat('customerAccepted')" aria-label="عرض الضمانات المقبولة من العملاء في السجل"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h11l-3-3M17 16H6l3 3"/></svg></span><b id="stTransferred">0</b><span>مقبولة من العملاء</span><span class="stat-go">عرض ‹</span></button>
   </div>
   <button class="btn gold issue-cta" style="font-size:18px;padding:15px 17px" onclick="go('issue')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>إصدار ضمان جديد<small>إصدار فوري بالباركود أو البيانات</small></span></button>
   <div class="card" id="auditCard" data-perm="audit" style="margin-top:14px"><div class="section-head"><h2>سجل التدقيق</h2><button type="button" class="sync-mini" onclick="manualSync(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v5h-5"/></svg>تحديث</button></div><div id="auditHomeList"><p class="mut">لا أحداث مسجلة بعد.</p></div></div>
@@ -557,8 +561,8 @@ html,body{overflow-x:hidden}
   <div class="card"><div class="section-head"><h2>سجل الضمانات الصادرة</h2><button type="button" class="sync-mini" onclick="manualSync(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v5h-5"/></svg>مزامنة</button></div><p class="mut" id="lastSyncRegistry"></p>
     <input id="searchBox" placeholder="بحث فوري: منتج / فاتورة / سيريال / جوال / موظف">
     <div class="chips scroll" id="filterChips">
-      <button class="chip on" data-f="all">الكل</button><button class="chip" data-f="pending">بانتظار القبول</button>
-      <button class="chip" data-f="accepted">سارٍ</button><button class="chip" data-f="expiring">تنتهي قريباً (30 يوماً)</button>
+      <button class="chip on" data-f="all">الكل</button><button class="chip" data-f="today">صادرة اليوم</button><button class="chip" data-f="active">نشطة</button><button class="chip" data-f="pending">بانتظار القبول</button>
+      <button class="chip" data-f="accepted">سارٍ</button><button class="chip" data-f="customerAccepted">مقبولة من العملاء</button><button class="chip" data-f="expiring">تنتهي قريباً (30 يوماً)</button>
       <button class="chip" data-f="expired">منتهي</button><button class="chip" data-f="transferred">منقول</button>
       <button class="chip" data-f="rejected">مرفوض / ملغى</button>
     </div>
@@ -735,7 +739,7 @@ html,body{overflow-x:hidden}
     <button class="btn danger" onclick="dangerDeleteAccount()">حذف حساب المنشأة وبياناته نهائياً</button>
   </div>
   <div class="card" id="appUpdateCard"><h2>تحديث التطبيق</h2>
-    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v27</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
+    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v28</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
     <p class="mut" id="appUpdateStatus" role="status"></p>
     <button type="button" class="btn" id="appUpdateBtn" onclick="checkAppUpdate(this)">التحقق من التحديثات</button>
     <a class="btn ghost" id="merchantApkLink" href="https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk" target="_blank" rel="noopener noreferrer">تنزيل تطبيق التاجر APK (أندرويد)</a>
@@ -1308,10 +1312,19 @@ function renderAuditHome(){
 $('searchBox').oninput=renderRegistry;
 document.querySelectorAll('#filterChips .chip').forEach(c=>c.onclick=()=>{
   document.querySelectorAll('#filterChips .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');filter=c.dataset.f;renderRegistry()});
+function openStat(kind){
+  if(kind==='claims'){go('claims');return}
+  filter=kind;
+  document.querySelectorAll('#filterChips .chip').forEach(x=>x.classList.toggle('on',x.dataset.f===kind));
+  const sb=$('searchBox');if(sb)sb.value='';
+  renderRegistry();go('registry')}
 function renderRegistry(){const q=$('searchBox').value.trim().toLowerCase();
   const qDigits=q.replace(/\D/g,'');
   const list=warranties.filter(w=>{
     const st=wState(w)[0],days=daysToExpiry(w);
+    if(filter==='today'&&String(w.createdAt).slice(0,10)!==new Date().toISOString().slice(0,10))return false;
+    if(filter==='active'&&!['accepted','active','pending','transferred'].includes(st))return false;
+    if(filter==='customerAccepted'&&!isAcceptedW(w))return false;
     if(filter==='pending'&&st!=='pending')return false;
     if(filter==='accepted'&&!['accepted','active','transferred'].includes(st))return false;
     if(filter==='expiring'&&!(days>=0&&days<=30&&!['cancelled','rejected'].includes(st)))return false;
@@ -2842,7 +2855,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=27;
+const APP_VERSION=28;
 (function(){const l=$('appVersionLabel');if(l)l.textContent='v'+APP_VERSION;const a=$('merchantApkLink');if(a)a.href='https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk';})();
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
