@@ -578,6 +578,16 @@ html,body{overflow-x:hidden}
 
 <!-- CLAIMS -->
 <section class="view" id="view-claims">
+  <div class="card" id="confirmRequestsCard" style="border:1.5px solid #d4a63a;background:#fffdf6">
+    <div class="section-head"><h2>طلبات تأكيد فواتير يدوية</h2><span class="count-badge" id="confirmBadge" style="position:static">0</span></div>
+    <p class="mut">عملاء سجّلوا ضمانهم يدوياً ويطلبون تأكيد منشأتك ليصير «موثق من المنشأة». تصل الطلبات هنا حياً إذا طابق الرقم الضريبي أو جوال المتجر في الفاتورة بيانات منشأتك في الإعدادات، أو افتح رابط العميل/أدخل رمزه. لا يوجد إشعار دفع للجوال على الخطة المجانية؛ التنبيه داخل التطبيق وبرابط واتساب من العميل.</p>
+    <div class="row"><input id="confirmCodeInput" placeholder="رمز طلب التأكيد DHM-CNF-…" dir="ltr" style="text-align:left">
+    <button type="button" class="btn ghost" style="width:auto;padding:10px 16px" onclick="openConfirmByCode()">فتح الطلب بالرمز</button></div>
+    <div id="confirmRequestsList" style="margin-top:12px"><p class="mut">لا طلبات تأكيد بعد.</p></div>
+    <h3 style="margin:16px 0 6px;color:var(--green)">العملاء المحظورون من طلبات التأكيد</h3>
+    <p class="mut">الحظر يمنع العميل من إرسال طلبات تأكيد جديدة لمنشأتك فقط، ولا يحذف ضمانه ولا يؤثر على منشآت أخرى.</p>
+    <div id="confirmBlocksList"><p class="mut">لا محظورين.</p></div>
+  </div>
   <div class="card"><div class="section-head"><h2>المطالبات وطلبات الصيانة</h2><button type="button" class="sync-mini" onclick="manualSync(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v5h-5"/></svg>مزامنة</button></div><p class="mut" id="lastSyncClaims"></p>
     <p class="mut">مطالبات العملاء الواردة لحظياً والمطالبات المسجلة يدوياً على منشأتك. تحديث الحالة والرد على مطالبة العميل يصلانه فوراً.</p>
     <div class="export-row" data-perm="export" style="margin:0 0 12px">
@@ -970,6 +980,7 @@ function startDataListeners(){
       .sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));renderPresets()},()=>{}));
   dataUnsubs.push(db.doc('users/'+uid+'/merchantMeta/counters').onSnapshot(s=>{
     if(s.exists){const d=s.data();invoiceCounter={year:+d.invoiceYear||0,seq:+d.invoiceSeq||0};suggestInvoice()}},()=>{}));
+  startConfirmListeners();
   dataUnsubs.push(db.doc('users/'+uid+'/merchantMeta/notifications').onSnapshot(s=>{
     notifMetaLoaded=true;
     if(s.exists){const d=s.data();notifMeta={baselineAt:+d.baselineAt||0,readIds:Array.isArray(d.readIds)?d.readIds:[]}}
@@ -997,7 +1008,7 @@ async function fetchAll(notify=true){
   else ensureNotifBaseline();
   suggestInvoice();
   if(pSnap.exists){profile=pSnap.data();fillEst()}
-  mergeClaims();await checkPendingTransfers();watchPendingTransfers();renderAll();
+  mergeClaims();await fetchConfirmRequests().catch(()=>{});await checkPendingTransfers();watchPendingTransfers();renderAll();
   lastSyncAt=new Date();
   const label='آخر مزامنة: '+lastSyncAt.toLocaleTimeString('ar-SA');
   ['lastSyncRegistry','lastSyncClaims'].forEach(id=>{const el=$(id);if(el)el.textContent=label});
@@ -1108,6 +1119,11 @@ function buildNotifications(){
     events.push({id:'claim:'+c.id+':'+at,type:'claim',at,claimId:c.id,
       title:'مطالبة عميل جديدة: '+(c.warrantyProduct||c.product||''),
       sub:(c.issueDescription||c.description||'').slice(0,90)})});
+  confirmRequests.forEach(r=>{
+    const at=confirmTs(r.createdAt);if(!at)return;
+    events.push({id:'confirm:'+r.code+':'+at,type:'confirm',at,
+      title:'طلب تأكيد فاتورة يدوية: '+((r.payload&&r.payload.product)||''),
+      sub:'فاتورة '+((r.payload&&r.payload.invoice)||'')+' — قبول / رفض / حظر من «المطالبات»'})});
   const read=new Set(notifMeta.readIds||[]);
   events.forEach(e=>{e.unread=notifMetaLoaded&&e.at>(notifMeta.baselineAt||0)&&!read.has(e.id)});
   return events.sort((a,b)=>b.at-a.at).slice(0,100)}
@@ -1145,7 +1161,7 @@ async function openNotification(i){
     notifMeta.readIds=[...new Set([...(notifMeta.readIds||[]),e.id])].slice(-500);
     persistNotifMeta().catch(()=>{});renderAll()}
   closeSheet();
-  if(e.type==='claim')go('claims');
+  if(e.type==='claim'||e.type==='confirm')go('claims');
   else if(e.warrantyId)showWarranty(e.warrantyId)}
 function itemHtml(w){const st=wState(w);return `<div class="item" onclick="showWarranty('${w.id}')">
   <b class="prod-name" dir="rtl">${esc(w.product)}</b> <span class="pill ${st[2]}">${st[1]}</span>
@@ -1176,8 +1192,8 @@ function renderAll(){
   deltaEl.classList.toggle('down',delta<0);
   $('stActive').textContent=warranties.filter(w=>['accepted','active','pending','transferred'].includes(wState(w)[0])).length;
   const openClaims=claims.filter(c=>!['closed','rejected'].includes(c.status)).length;
-  $('stClaims').textContent=openClaims;setBadge('claimsBadge',openClaims);
-  setBadge('bellBadge',unreadNotifCount());setBadge('quickClaimsBadge',openClaims);
+  $('stClaims').textContent=openClaims;
+  setBadge('bellBadge',unreadNotifCount());renderAllBadgesOnly();
   $('stTransferred').textContent=warranties.filter(w=>isAcceptedW(w)).length;
   renderRecentHome();
   renderRegistry();renderClaims();renderAuditHome();renderStaffStats();renderCustomers();renderOffers();suggestInvoice();applyRoleUI();
@@ -1874,6 +1890,182 @@ $('claimForm').onsubmit=async e=>{e.preventDefault();
     createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
     e.target.reset();e.target.classList.add('hidden');toast('تم تسجيل المطالبة ✅');
   }catch(err){toast('تعذر الحفظ: '+err.message,1)}};
+
+/* ===== v24: طلبات تأكيد الفواتير اليدوية — قبول / رفض / حظر =====
+   العميل ينشئ manualConfirmRequests/{code} من تطبيق الأفراد. تصل
+   المنشأة حياً بـ onSnapshot عند مطابقة الرقم الضريبي أو الجوال
+   المسجل في ملفها، أو برابط ?confirm=CODE / إدخال الرمز. القرار
+   مرة واحدة بمعاملة، والحظر بمفتاح vat:/phone: يفرضه Firestore
+   على إنشاء طلبات جديدة لنفس المنشأة. لا إشعار دفع على Spark. */
+let confirmRequests=[], confirmBlocks=[], confirmSeen=new Set(), confirmFirstLoad=true;
+const CONFIRM_REJECT_TEMPLATES=[
+{label:'الفاتورة ليست من منشأتنا',text:'عذراً، بعد مراجعة البيانات تبيّن أن هذه الفاتورة ليست صادرة من منشأتنا، لذلك لا يمكننا تأكيد الضمان. إن كان لديكم فاتورة من فرعنا نرجو تصحيح البيانات وإعادة الطلب.'},
+{label:'بيانات غير مطابقة',text:'عذراً، بيانات الضمان المسجلة لا تطابق سجلاتنا (رقم الفاتورة / الرقم التسلسلي / تاريخ الشراء). نرجو مراجعة الفاتورة الأصلية وتصحيح البيانات ثم إعادة طلب التأكيد.'},
+{label:'المنتج غير مشمول',text:'عذراً، هذا المنتج غير مشمول بضمان منشأتنا وفق الفاتورة المقدمة، لذلك لا يمكننا تأكيد الضمان.'},
+{label:'انتهت مدة الضمان',text:'عذراً، مدة ضمان هذا المنتج منتهية وفق تاريخ الشراء المسجل، لذلك لا يمكننا تأكيد ضمان سارٍ له.'},
+{label:'نحتاج صورة الفاتورة',text:'نحتاج الاطلاع على صورة الفاتورة الأصلية أو إحضارها للفرع قبل تأكيد الضمان. نرجو التواصل معنا أو زيارة الفرع لإتمام التأكيد.'}];
+function confirmVatDigits(){return String((profile&&profile.vatNumber)||'').replace(/\D/g,'')}
+function confirmPhoneNorm(){return normPhone(profile&&profile.phone)||''}
+async function ensureConfirmProfileKeys(){
+  if(!uid||!profile)return;
+  const vatDigits=confirmVatDigits(), phoneNormalized=confirmPhoneNorm();
+  if(profile.vatDigits===vatDigits&&profile.phoneNormalized===phoneNormalized)return;
+  try{await db.doc('users/'+uid).set({vatDigits,phoneNormalized},{merge:true});
+    profile={...profile,vatDigits,phoneNormalized}}catch(_){}}
+function confirmTs(v){if(!v)return 0;if(typeof v.toMillis==='function')return v.toMillis();
+  const t=Date.parse(v);return isNaN(t)?0:t}
+function mergeConfirmRequests(list){
+  const byCode=new Map(confirmRequests.map(r=>[r.code,r]));
+  list.forEach(r=>byCode.set(r.code,r));
+  const next=[...byCode.values()].sort((a,b)=>confirmTs(b.createdAt)-confirmTs(a.createdAt));
+  const fresh=next.filter(r=>r.status==='pending'&&!confirmSeen.has(r.code));
+  confirmRequests=next;
+  next.forEach(r=>confirmSeen.add(r.code));
+  if(!confirmFirstLoad&&fresh.length&&profile&&profile.notificationsEnabled!==false)
+    toast('وصل طلب تأكيد فاتورة يدوية جديد 🔔 راجعه من «المطالبات».');
+  confirmFirstLoad=false;
+  renderConfirmRequests();renderAllBadgesOnly();
+}
+function renderAllBadgesOnly(){
+  const openClaims=claims.filter(c=>!['closed','rejected'].includes(c.status)).length;
+  const pending=confirmRequests.filter(r=>r.status==='pending'&&confirmTs(r.expiresAt)>Date.now()).length;
+  setBadge('claimsBadge',openClaims+pending);setBadge('quickClaimsBadge',openClaims+pending);
+  setBadge('confirmBadge',pending);
+}
+function startConfirmListeners(){
+  ensureConfirmProfileKeys();
+  const vat=confirmVatDigits(), phone=confirmPhoneNorm();
+  const onErr=()=>{};
+  if(vat)dataUnsubs.push(db.collection('manualConfirmRequests').where('targetVat','==',vat)
+    .onSnapshot(s=>mergeConfirmRequests(s.docs.map(d=>({code:d.id,...d.data()}))),onErr));
+  if(phone)dataUnsubs.push(db.collection('manualConfirmRequests').where('targetPhoneNormalized','==',phone)
+    .onSnapshot(s=>mergeConfirmRequests(s.docs.map(d=>({code:d.id,...d.data()}))),onErr));
+  dataUnsubs.push(db.collection('manualConfirmBlocks').where('merchantUid','==',uid)
+    .onSnapshot(s=>{confirmBlocks=s.docs.map(d=>({id:d.id,...d.data()}));renderConfirmBlocks()},onErr));
+  const code=new URLSearchParams(location.search).get('confirm');
+  if(code)openConfirmByCode(code);
+}
+async function fetchConfirmRequests(){
+  await ensureConfirmProfileKeys();
+  const vat=confirmVatDigits(), phone=confirmPhoneNorm();const lists=[];
+  if(vat)lists.push(db.collection('manualConfirmRequests').where('targetVat','==',vat).get().catch(()=>null));
+  if(phone)lists.push(db.collection('manualConfirmRequests').where('targetPhoneNormalized','==',phone).get().catch(()=>null));
+  lists.push(db.collection('manualConfirmBlocks').where('merchantUid','==',uid).get().catch(()=>null));
+  const snaps=await Promise.all(lists);
+  snaps.forEach(s=>{if(!s)return;
+    if(s.docs.length&&s.docs[0].ref.path.startsWith('manualConfirmBlocks'))
+      confirmBlocks=s.docs.map(d=>({id:d.id,...d.data()}));
+    else mergeConfirmRequests(s.docs.map(d=>({code:d.id,...d.data()})))});
+  renderConfirmBlocks();
+}
+async function openConfirmByCode(codeArg){
+  const code=String(codeArg||$('confirmCodeInput').value||'').trim().toUpperCase();
+  if(!code)return toast('أدخل رمز طلب التأكيد أولاً.',1);
+  try{
+    const snap=await db.doc('manualConfirmRequests/'+code).get();
+    if(!snap.exists)return toast('طلب التأكيد غير موجود، تحقق من الرمز.',1);
+    mergeConfirmRequests([{code:snap.id,...snap.data()}]);
+    go('claims');
+    setTimeout(()=>{const el=$('confirm-'+code);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},150);
+  }catch(err){toast('تعذر فتح طلب التأكيد: '+err.message,1)}
+}
+function confirmStatusLabel(r){
+  if(r.status==='pending'&&confirmTs(r.expiresAt)<=Date.now())return['منتهي الصلاحية','exp'];
+  return {pending:['بانتظار قرارك','pend'],accepted:['مقبول — موثق من منشأتك','ok'],
+    rejected:['مرفوض','rej'],blocked:['محظور','rej']}[r.status]||[r.status,'pend'];
+}
+function renderConfirmRequests(){
+  const el=$('confirmRequestsList');if(!el)return;
+  renderAllBadgesOnly();
+  if(!confirmRequests.length){el.innerHTML='<p class="mut">لا طلبات تأكيد بعد. أكمل الرقم الضريبي وجوال المنشأة في الإعدادات حتى تصلك الطلبات الموجهة لمتجرك حياً.</p>';return}
+  el.innerHTML=confirmRequests.map((r,i)=>{
+    const p=r.payload||{};const st=confirmStatusLabel(r);
+    const pending=r.status==='pending'&&confirmTs(r.expiresAt)>Date.now();
+    const rows=[['المنتج',p.product],['العلامة',p.brand],['المتجر المسجل',p.store],
+      ['الفرع',p.branch],['رقم الفاتورة',p.invoice],['التصنيف',p.category],
+      ['الرقم الضريبي',p.vatNumber],['الرقم التسلسلي',p.serialNumber],
+      ['رقم القطعة',p.partNumber],['تاريخ الشراء',p.purchase],
+      ['مدة الضمان',p.warrantyDays?(''+p.warrantyDays+' يوم'):(''+(p.months||0)+' شهر')],
+      ['السعر',p.price],['الضريبة',p.taxAmount],['هاتف المتجر المسجل',p.storePhone],
+      ['صورة فاتورة مرفقة عند العميل',p.hasReceiptPhoto?'نعم (على جهاز العميل)':'لا']]
+      .filter(x=>x[1]!==''&&x[1]!=null)
+      .map(x=>`<div class="mut"><b>${esc(x[0])}:</b> <span dir="auto">${esc(x[1])}</span></div>`).join('');
+    return `<div class="item" id="confirm-${esc(r.code)}" style="cursor:default">
+      <b class="prod-name" dir="rtl">${esc(p.product||'ضمان يدوي')}</b>
+      <span class="pill ${st[1]}">${esc(st[0])}</span>
+      <span class="pill">مسجل يدوياً عند العميل</span>
+      <div class="mut">وصل: ${esc(fmtWhen(confirmTs(r.createdAt)))} · ينتهي الرابط: ${esc(fmtWhen(confirmTs(r.expiresAt)))}</div>
+      ${rows}
+      ${r.decisionReason?`<div class="mut">سبب القرار: ${esc(r.decisionReason)}</div>`:''}
+      ${pending?`<div class="reply-templates"><div class="tt-label">أسباب رفض جاهزة — اضغط للإدراج ثم عدّل:</div>
+        <div class="chips">${CONFIRM_REJECT_TEMPLATES.map((t,ti)=>`<button type="button" class="chip" onclick="insertConfirmReason(${i},${ti})">${esc(t.label)}</button>`).join('')}</div></div>
+      <textarea id="confirm-reason-${i}" rows="2" maxlength="1000" placeholder="سبب الرفض (يصل العميل)"></textarea>
+      <div class="row" style="margin-top:8px;flex-wrap:wrap">
+        <button type="button" class="btn" style="width:auto;padding:10px 18px" onclick="decideConfirm(${i},'accepted')">قبول — توثيق الضمان</button>
+        <button type="button" class="btn ghost" style="width:auto;padding:10px 18px" onclick="decideConfirm(${i},'rejected')">رفض</button>
+        <button type="button" class="btn ghost" style="width:auto;padding:10px 18px;color:#b42318;border-color:#f5c2c7" onclick="decideConfirm(${i},'blocked')">حظر العميل</button>
+      </div>`:''}
+    </div>`}).join('');
+}
+function insertConfirmReason(i,ti){
+  const t=CONFIRM_REJECT_TEMPLATES[ti];if(!t)return;
+  insertTemplateInto($('confirm-reason-'+i),t.text);
+}
+async function decideConfirm(i,decision){
+  const r=confirmRequests[i];if(!r)return;
+  if(!can('claims'))return toast('طلبات التأكيد غير متاحة لدورك الحالي.',1);
+  const reasonEl=$('confirm-reason-'+i);
+  const reason=reasonEl?reasonEl.value.trim():'';
+  if(decision==='rejected'&&!reason)return toast('اكتب سبب الرفض أو اختر سبباً جاهزاً أولاً.',1);
+  if(decision==='blocked'&&!confirm('حظر هذا العميل من إرسال طلبات تأكيد جديدة لمنشأتك فقط؟ لن يُحذف ضمانه ولن يتأثر لدى منشآت أخرى، ويمكنك فك الحظر لاحقاً.'))return;
+  const blockKeys=[];
+  if(r.targetVat)blockKeys.push('vat:'+r.targetVat);
+  if(r.targetPhoneNormalized)blockKeys.push('phone:'+r.targetPhoneNormalized);
+  try{
+    await ensureConfirmProfileKeys();
+    await db.runTransaction(async tx=>{
+      const ref=db.doc('manualConfirmRequests/'+r.code);
+      const snap=await tx.get(ref);
+      if(!snap.exists)throw new Error('الطلب غير موجود');
+      const cur=snap.data();
+      if(cur.status!=='pending')throw new Error('صدر قرار سابق على هذا الطلب');
+      if(confirmTs(cur.expiresAt)<=Date.now())throw new Error('انتهت صلاحية رابط التأكيد');
+      tx.update(ref,{status:decision,decidedByUid:uid,
+        decidedByName:(profile&&profile.merchantName)||'المنشأة',
+        decidedAt:firebase.firestore.Timestamp.now(),
+        decisionReason:decision==='accepted'?'':(reason||'تعذّر قبول طلب التأكيد من المنشأة.').slice(0,1000)});
+      if(decision==='blocked'){
+        blockKeys.forEach(k=>{
+          tx.set(db.doc('manualConfirmBlocks/'+k+'__'+cur.consumerUid),{
+            merchantUid:uid,merchantName:(profile&&profile.merchantName)||'',
+            consumerUid:cur.consumerUid,blockKey:k,
+            reason:(reason||'').slice(0,1000),createdAt:new Date().toISOString()});
+        });
+      }
+    });
+    toast(decision==='accepted'?'تم قبول التأكيد وصار ضمان العميل «موثق من المنشأة» ✅'
+      :decision==='blocked'?'تم حظر العميل من طلبات تأكيد جديدة لمنشأتك.'
+      :'تم رفض طلب التأكيد ووصل السبب للعميل.');
+  }catch(err){
+    toast('تعذر تنفيذ القرار: '+err.message+(String(err.message).includes('permission')||err.code==='permission-denied'
+      ?' — تأكد أن الرقم الضريبي/الجوال في إعدادات المنشأة يطابق فاتورة العميل، وأن قواعد التأكيد منشورة.':''),1);
+  }
+}
+function renderConfirmBlocks(){
+  const el=$('confirmBlocksList');if(!el)return;
+  if(!confirmBlocks.length){el.innerHTML='<p class="mut">لا محظورين.</p>';return}
+  el.innerHTML=confirmBlocks.map((b,i)=>`<div class="item" style="cursor:default">
+    <b>عميل محظور</b> <span class="pill rej">${esc(b.blockKey||'')}</span>
+    <div class="mut">منذ: ${esc(fmtWhen(confirmTs(b.createdAt)))}${b.reason?' · السبب: '+esc(b.reason):''}</div>
+    <button type="button" class="btn ghost" style="width:auto;padding:8px 16px;margin-top:6px" onclick="unblockConfirm(${i})">فك الحظر</button>
+  </div>`).join('');
+}
+async function unblockConfirm(i){
+  const b=confirmBlocks[i];if(!b)return;
+  try{await db.doc('manualConfirmBlocks/'+b.id).delete();toast('تم فك الحظر ✅')}
+  catch(err){toast('تعذر فك الحظر: '+err.message,1)}
+}
+
 function fillEst(){if(!profile)return;
   $('esName').value=profile.merchantName||'';$('esCR').value=profile.merchantCR||'';
   $('esVat').value=profile.vatNumber||'';$('esPhone').value=profile.phone||'';
@@ -2372,7 +2564,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=23;
+const APP_VERSION=24;
 (function(){const l=$('appVersionLabel');if(l)l.textContent='v'+APP_VERSION;const a=$('merchantApkLink');if(a)a.href='https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk';})();
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
