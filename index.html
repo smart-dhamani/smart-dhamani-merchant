@@ -766,7 +766,7 @@ html,body{overflow-x:hidden}
     <button class="btn danger" onclick="dangerDeleteAccount()">حذف حساب المنشأة وبياناته نهائياً</button>
   </div>
   <div class="card" id="appUpdateCard"><h2>تحديث التطبيق</h2>
-    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v29</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
+    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v31</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
     <p class="mut" id="appUpdateStatus" role="status"></p>
     <button type="button" class="btn" id="appUpdateBtn" onclick="checkAppUpdate(this)">التحقق من التحديثات</button>
     <a class="btn ghost" id="merchantApkLink" href="https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk" target="_blank" rel="noopener noreferrer">تنزيل تطبيق التاجر APK (أندرويد)</a>
@@ -1132,8 +1132,9 @@ async function applyTransferDecision(warrantyId,data){
     if(patch.declarationText){const rest={...patch};delete rest.declarationText;delete rest.acceptedAt;
       try{await db.doc('users/'+uid+'/warranties/'+warrantyId).update(rest);
         delete w.declarationText;delete w.acceptedAt;renderAll()}catch(__){}}}
-  /* One-time: kill the twin link (long code / short code) at once. */
-  [w.claimCode,w.shortCode].filter(Boolean).forEach(code=>db.doc('transfers/'+code).delete().catch(()=>{}));
+  /* لا حذف لسجل transfers بعد القبول/الرفض: القواعد تبقي السجل المحروق
+     (claimed) قصداً كسجل إثبات للإقرار والقبول، وأي حذف سيُرفض. الروابط
+     التوأم غير المستخدمة تُحذف عند الإلغاء/إعادة الإصدار فقط. */
   if(!rejected&&profile.notificationsEnabled!==false&&profile.notifyAccepted!==false){
     toast('قبل العميل ضمان «'+(w.product||'')+'» ✅');
     if('Notification' in window&&Notification.permission==='granted')
@@ -2337,6 +2338,16 @@ async function decideConfirm(i,decision){
   confirmBusy.add(r.code);renderConfirmRequests();
   try{
     await ensureConfirmProfileKeys();
+    /* القرار للمنشأة المستهدفة فقط: يجب أن يطابق الرقم الضريبي أو الجوال
+       في ملف المنشأة هدف الطلب (تفرضه قواعد Firestore أيضاً). الفحص هنا
+       يمنع خطأ صلاحيات مبهماً ويوجه المنشأة لإكمال إعداداتها. */
+    const myVat=confirmVatDigits(), myPhone=confirmPhoneNorm();
+    const targetMatch=(!!r.targetVat&&!!myVat&&r.targetVat===myVat)
+      ||(!!r.targetPhoneNormalized&&!!myPhone&&r.targetPhoneNormalized===myPhone);
+    if(!targetMatch){
+      toast('لا يمكنك القرار على هذا الطلب: الرقم الضريبي أو جوال المنشأة في إعداداتك لا يطابق بيانات الفاتورة الموجه إليها الطلب. أكمل الرقم الضريبي وجوال المنشأة في «المنشأة» بحيث يطابقا فاتورتك، ثم أعد المحاولة.',1);
+      return;
+    }
     await db.runTransaction(async tx=>{
       const ref=db.doc('manualConfirmRequests/'+r.code);
       const snap=await tx.get(ref);
@@ -2892,7 +2903,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=30;
+const APP_VERSION=31;
 (function(){const l=$('appVersionLabel');if(l)l.textContent='v'+APP_VERSION;const a=$('merchantApkLink');if(a)a.href='https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk';})();
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
