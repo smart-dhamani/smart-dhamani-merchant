@@ -735,7 +735,7 @@ html,body{overflow-x:hidden}
     <button class="btn danger" onclick="dangerDeleteAccount()">حذف حساب المنشأة وبياناته نهائياً</button>
   </div>
   <div class="card" id="appUpdateCard"><h2>تحديث التطبيق</h2>
-    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v26</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
+    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v27</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
     <p class="mut" id="appUpdateStatus" role="status"></p>
     <button type="button" class="btn" id="appUpdateBtn" onclick="checkAppUpdate(this)">التحقق من التحديثات</button>
     <a class="btn ghost" id="merchantApkLink" href="https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk" target="_blank" rel="noopener noreferrer">تنزيل تطبيق التاجر APK (أندرويد)</a>
@@ -1622,7 +1622,7 @@ $('issueForm').onsubmit=async e=>{e.preventDefault();
     /* الموافقة والحالة تتصفران بعد كل إصدار: لا تُحمل موافقة سابقة */
     refreshDeclaration('is');
     $('presetSummary').classList.remove('show');applyDefaults();
-    showIssued(w,url);toast('تم إصدار الضمان ✅');
+    showIssued(w,url);toast('تم إصدار الضمان وإرساله للعميل ✅ بانتظار قبول العميل');
   }catch(err){toast('تعذر الإصدار: '+(err.code==='permission-denied'?'رفضت السحابة النشر (لا توجد صلاحية).':err.message),1)}
   btn.textContent='إصدار الضمان وتوليد QR';refreshDeclaration('is')};
 function showIssued(w,url){
@@ -1823,7 +1823,7 @@ async function confirmRotateDeclaration(id,mode){
     await db.doc('users/'+uid+'/warranties/'+id).delete().catch(()=>{});
     warranties=warranties.filter(x=>x.id!==id);warranties.unshift(nw);renderAll();
     const url=await publishLink(nw);
-    toast(mode==='resend'?'تم توثيق الإقرار وتوليد رابط جديد للإرسال وإلغاء القديم ✅':'تم توثيق الإقرار وتوليد كود جديد وإلغاء القديم ✅');
+    toast(mode==='resend'?'تم توثيق الإقرار وتوليد رابط جديد وإرساله للعميل وإلغاء القديم ✅':'تم توثيق الإقرار وتوليد كود جديد للعميل وإلغاء القديم ✅');
     showIssued(nw,url);
   }catch(err){toast('تعذر إعادة الإرسال: '+err.message,1);if(btn)btn.disabled=false}}
 async function rotateDeliveryCode(id,mode){
@@ -1850,7 +1850,7 @@ async function rotateDeliveryCode(id,mode){
        مرفوضة للمالك في قواعد v87، لذلك التدوير هو مسار إعادة الإرسال). */
     oldCodes.forEach(code=>db.doc('transfers/'+code).delete().catch(()=>{}));
     const url=await publishLink(w);renderAll();
-    toast(mode==='resend'?'تم توليد رابط جديد للإرسال وإلغاء القديم ✅':'تم توليد كود جديد وإلغاء القديم ✅');
+    toast(mode==='resend'?'تم توليد رابط جديد وإرساله للعميل وإلغاء القديم ✅':'تم توليد كود جديد للعميل وإلغاء القديم ✅');
     showIssued(w,url);
   }catch(err){toast('تعذر توليد الكود: '+err.message,1)}}
 async function reshowQr(id){return rotateDeliveryCode(id,'newcode')}
@@ -2842,7 +2842,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=26;
+const APP_VERSION=27;
 (function(){const l=$('appVersionLabel');if(l)l.textContent='v'+APP_VERSION;const a=$('merchantApkLink');if(a)a.href='https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk';})();
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
@@ -3040,7 +3040,7 @@ async function saveOffer(offerId){
   try{
     await db.doc('offers/'+id).set(doc);
     if(audience==='specific_phone')await db.doc('offerInbox/'+phone+'/offers/'+id).set(doc);
-    closeSheet();toast(offerId?'تم حفظ تعديل العرض ✅':'تم نشر العرض، وسيصل عملاءك في تطبيق الأفراد ✅');
+    closeSheet();toast(offerId?'تم حفظ تعديل العرض ✅':'تم نشر العرض وإرساله للعملاء، وسيصلهم في تطبيق الأفراد ✅');
     go('offers');
   }catch(err){toast('تعذر نشر العرض: '+err.message,1)}
 }
