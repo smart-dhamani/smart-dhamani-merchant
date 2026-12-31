@@ -735,7 +735,7 @@ html,body{overflow-x:hidden}
     <button class="btn danger" onclick="dangerDeleteAccount()">حذف حساب المنشأة وبياناته نهائياً</button>
   </div>
   <div class="card" id="appUpdateCard"><h2>تحديث التطبيق</h2>
-    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v25</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
+    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v26</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
     <p class="mut" id="appUpdateStatus" role="status"></p>
     <button type="button" class="btn" id="appUpdateBtn" onclick="checkAppUpdate(this)">التحقق من التحديثات</button>
     <a class="btn ghost" id="merchantApkLink" href="https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk" target="_blank" rel="noopener noreferrer">تنزيل تطبيق التاجر APK (أندرويد)</a>
@@ -1586,6 +1586,7 @@ $('issueForm').onsubmit=async e=>{e.preventDefault();
   if(!decl.productCondition)return toast('اختر حالة المنتج أولاً: جديد أو مستعمل بضمان ساري.',1);
   if(!declReady('is'))return toast('اقرأ إقرار المنشأة وإخلاء المسؤولية ووافق عليهما قبل الإصدار.',1);
   const phone=normPhone($('isPhone').value);if(!phone)return toast('رقم جوال العميل السعودي غير صحيح (05xxxxxxxx).',1);
+  if(!confirmSelfSend(phone,'الضمان'))return;
   const se=serialError($('isSerial').value);if(se)return toast(se,1);
   const months=durMonths||Math.min(120,Math.max(1,+$('isMonthsCustom').value||12));
   if(!profile.merchantName)return toast('أكمل الاسم التجاري من تبويب المنشأة أولاً.',1);
@@ -2150,6 +2151,9 @@ $('claimForm').onsubmit=async e=>{e.preventDefault();
    مرة واحدة بمعاملة، والحظر بمفتاح vat:/phone: يفرضه Firestore
    على إنشاء طلبات جديدة لنفس المنشأة. لا إشعار دفع على Spark. */
 let confirmRequests=[], confirmBlocks=[], confirmSeen=new Set(), confirmFirstLoad=true;
+let confirmBusy=new Set();const confirmDocUnsubs={};
+function isSelfSendPhone(phone){const mine=normPhone(profile&&profile.phone);return !!phone&&!!mine&&phone===mine}
+function confirmSelfSend(phone,what){return !isSelfSendPhone(phone)||confirm('تنبيه: هذا رقمك أنت (رقم المنشأة المسجل)، فسيصلك '+what+' أنت بدل عميل آخر، خصوصاً إذا كنت تختبر بنفس الحساب والجوال في التطبيقين. للتجربة الصحيحة استخدم حساباً ورقماً مختلفين للعميل. هل تريد المتابعة رغم ذلك؟')}
 const CONFIRM_REJECT_TEMPLATES=[
 {label:'الفاتورة ليست من منشأتنا',text:'عذراً، بعد مراجعة البيانات تبيّن أن هذه الفاتورة ليست صادرة من منشأتنا، لذلك لا يمكننا تأكيد الضمان. إن كان لديكم فاتورة من فرعنا نرجو تصحيح البيانات وإعادة الطلب.'},
 {label:'بيانات غير مطابقة',text:'عذراً، بيانات الضمان المسجلة لا تطابق سجلاتنا (رقم الفاتورة / الرقم التسلسلي / تاريخ الشراء). نرجو مراجعة الفاتورة الأصلية وتصحيح البيانات ثم إعادة طلب التأكيد.'},
@@ -2217,14 +2221,16 @@ async function openConfirmByCode(codeArg){
     const snap=await db.doc('manualConfirmRequests/'+code).get();
     if(!snap.exists)return toast('طلب التأكيد غير موجود، تحقق من الرمز.',1);
     mergeConfirmRequests([{code:snap.id,...snap.data()}]);
+    if(!confirmDocUnsubs[code])confirmDocUnsubs[code]=db.doc('manualConfirmRequests/'+code)
+      .onSnapshot(d=>{if(d.exists)mergeConfirmRequests([{code:d.id,...d.data()}])},()=>{});
     go('claims');
     setTimeout(()=>{const el=$('confirm-'+code);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},150);
   }catch(err){toast('تعذر فتح طلب التأكيد: '+err.message,1)}
 }
 function confirmStatusLabel(r){
-  if(r.status==='pending'&&confirmTs(r.expiresAt)<=Date.now())return['منتهي الصلاحية','exp'];
-  return {pending:['بانتظار قرارك','pend'],accepted:['مقبول — موثق من منشأتك','ok'],
-    rejected:['مرفوض','rej'],blocked:['محظور','rej']}[r.status]||[r.status,'pend'];
+  if(r.status==='pending'&&confirmTs(r.expiresAt)<=Date.now())return['انتهت صلاحية الطلب','exp'];
+  return {pending:['بانتظار قرارك','pend'],accepted:['تم القبول – وُثّق الضمان','ok'],
+    rejected:['تم الرفض','rej'],blocked:['تم حظر العميل','rej']}[r.status]||[r.status,'pend'];
 }
 function renderConfirmRequests(){
   const el=$('confirmRequestsList');if(!el)return;
@@ -2233,6 +2239,9 @@ function renderConfirmRequests(){
   el.innerHTML=confirmRequests.map((r,i)=>{
     const p=r.payload||{};const st=confirmStatusLabel(r);
     const pending=r.status==='pending'&&confirmTs(r.expiresAt)>Date.now();
+    const busy=confirmBusy.has(r.code);
+    const decidedAt=confirmTs(r.decidedAt);
+    const banner=!pending?`<div class="onboard-note" style="margin-top:10px">${esc(st[0])}${decidedAt?' · '+esc(fmtWhen(decidedAt)):''}${r.decisionReason?'<br>السبب المسجل: '+esc(r.decisionReason):''}</div>`:'';
     const rows=[['المنتج',p.product],['العلامة',p.brand],['المتجر المسجل',p.store],
       ['الفرع',p.branch],['رقم الفاتورة',p.invoice],['التصنيف',p.category],
       ['الرقم الضريبي',p.vatNumber],['الرقم التسلسلي',p.serialNumber],
@@ -2248,14 +2257,14 @@ function renderConfirmRequests(){
       <span class="pill">مسجل يدوياً عند العميل</span>
       <div class="mut">وصل: ${esc(fmtWhen(confirmTs(r.createdAt)))} · ينتهي الرابط: ${esc(fmtWhen(confirmTs(r.expiresAt)))}</div>
       ${rows}
-      ${r.decisionReason?`<div class="mut">سبب القرار: ${esc(r.decisionReason)}</div>`:''}
+      ${banner}
       ${pending?`<div class="reply-templates"><div class="tt-label">أسباب رفض جاهزة — اضغط للإدراج ثم عدّل:</div>
-        <div class="chips">${CONFIRM_REJECT_TEMPLATES.map((t,ti)=>`<button type="button" class="chip" onclick="insertConfirmReason(${i},${ti})">${esc(t.label)}</button>`).join('')}</div></div>
-      <textarea id="confirm-reason-${i}" rows="2" maxlength="1000" placeholder="سبب الرفض (يصل العميل)"></textarea>
+        <div class="chips">${CONFIRM_REJECT_TEMPLATES.map((t,ti)=>`<button type="button" class="chip" ${busy?'disabled':''} onclick="insertConfirmReason(${i},${ti})">${esc(t.label)}</button>`).join('')}</div></div>
+      <textarea id="confirm-reason-${i}" rows="2" maxlength="1000" placeholder="سبب الرفض (يصل العميل)" ${busy?'disabled':''}></textarea>
       <div class="row" style="margin-top:8px;flex-wrap:wrap">
-        <button type="button" class="btn" style="width:auto;padding:10px 18px" onclick="decideConfirm(${i},'accepted')">قبول — توثيق الضمان</button>
-        <button type="button" class="btn ghost" style="width:auto;padding:10px 18px" onclick="decideConfirm(${i},'rejected')">رفض</button>
-        <button type="button" class="btn ghost" style="width:auto;padding:10px 18px;color:#b42318;border-color:#f5c2c7" onclick="decideConfirm(${i},'blocked')">حظر العميل</button>
+        <button type="button" class="btn" style="width:auto;padding:10px 18px" ${busy?'disabled':''} onclick="decideConfirm(${i},'accepted')">${busy?'جارٍ التنفيذ…':'قبول — توثيق الضمان'}</button>
+        <button type="button" class="btn ghost" style="width:auto;padding:10px 18px" ${busy?'disabled':''} onclick="decideConfirm(${i},'rejected')">رفض</button>
+        <button type="button" class="btn ghost" style="width:auto;padding:10px 18px;color:#b42318;border-color:#f5c2c7" ${busy?'disabled':''} onclick="decideConfirm(${i},'blocked')">حظر العميل</button>
       </div>`:''}
     </div>`}).join('');
 }
@@ -2265,6 +2274,8 @@ function insertConfirmReason(i,ti){
 }
 async function decideConfirm(i,decision){
   const r=confirmRequests[i];if(!r)return;
+  if(confirmBusy.has(r.code))return;
+  if(r.status!=='pending'||confirmTs(r.expiresAt)<=Date.now()){renderConfirmRequests();return}
   if(!can('claims'))return toast('طلبات التأكيد غير متاحة لدورك الحالي.',1);
   const reasonEl=$('confirm-reason-'+i);
   const reason=reasonEl?reasonEl.value.trim():'';
@@ -2273,6 +2284,7 @@ async function decideConfirm(i,decision){
   const blockKeys=[];
   if(r.targetVat)blockKeys.push('vat:'+r.targetVat);
   if(r.targetPhoneNormalized)blockKeys.push('phone:'+r.targetPhoneNormalized);
+  confirmBusy.add(r.code);renderConfirmRequests();
   try{
     await ensureConfirmProfileKeys();
     await db.runTransaction(async tx=>{
@@ -2295,13 +2307,27 @@ async function decideConfirm(i,decision){
         });
       }
     });
+    /* حدّث الحالة محلياً فوراً: لا تعتمد على وصول onSnapshot، فقد لا
+       يغطي الاستعلام طلباً فُتح بالرمز أو اختلف رقمه عن ملف المنشأة */
+    confirmRequests=confirmRequests.map(x=>x.code===r.code?{...x,status:decision,
+      decidedAt:new Date().toISOString(),
+      decisionReason:decision==='accepted'?'':(reason||'تعذّر قبول طلب التأكيد من المنشأة.').slice(0,1000)}:x);
+    renderConfirmRequests();renderAllBadgesOnly();
     toast(decision==='accepted'?'تم قبول التأكيد وصار ضمان العميل «موثق من المنشأة» ✅'
       :decision==='blocked'?'تم حظر العميل من طلبات تأكيد جديدة لمنشأتك.'
       :'تم رفض طلب التأكيد ووصل السبب للعميل.');
   }catch(err){
-    toast('تعذر تنفيذ القرار: '+err.message+(String(err.message).includes('permission')||err.code==='permission-denied'
-      ?' — تأكد أن الرقم الضريبي/الجوال في إعدادات المنشأة يطابق فاتورة العميل، وأن قواعد التأكيد منشورة.':''),1);
-  }
+    if(/صدر قرار سابق|انتهت صلاحية/.test(err.message)){
+      try{const snap=await db.doc('manualConfirmRequests/'+r.code).get();
+        if(snap.exists)mergeConfirmRequests([{code:snap.id,...snap.data()}]);
+        else renderConfirmRequests();
+      }catch(_){renderConfirmRequests()}
+      toast('هذا الطلب صدر عليه قرار سابق، وحدّثنا البطاقة لحالته النهائية.');
+    }else{
+      toast('تعذر تنفيذ القرار: '+err.message+(String(err.message).includes('permission')||err.code==='permission-denied'
+        ?' — تأكد أن الرقم الضريبي/الجوال في إعدادات المنشأة يطابق فاتورة العميل، وأن قواعد التأكيد منشورة.':''),1);
+    }
+  }finally{confirmBusy.delete(r.code);renderConfirmRequests()}
 }
 function renderConfirmBlocks(){
   const el=$('confirmBlocksList');if(!el)return;
@@ -2816,7 +2842,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=25;
+const APP_VERSION=26;
 (function(){const l=$('appVersionLabel');if(l)l.textContent='v'+APP_VERSION;const a=$('merchantApkLink');if(a)a.href='https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk';})();
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
@@ -2997,7 +3023,8 @@ async function saveOffer(offerId){
   if(!expiryDate){toast('حدد تاريخ انتهاء العرض.',1);return}
   let phone='';
   if(audience==='specific_phone'){phone=normPhone($('ofPhone').value);
-    if(!phone){toast('أدخل رقم جوال سعودي صحيح للعميل المحدد.',1);return}}
+    if(!phone){toast('أدخل رقم جوال سعودي صحيح للعميل المحدد.',1);return}
+    if(!confirmSelfSend(phone,'العرض'))return}
   const dup=offers.find(x=>x.id!==offerId&&(x.promoCode||'').toUpperCase()===code&&offerState(x)[0]==='نشط');
   if(dup){toast('هذا الكود مستخدم في عرض نشط آخر، غيّره.',1);return}
   const id=offerId||('offer-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7));
