@@ -76,6 +76,7 @@ nav button.on{color:var(--green);background:#e9f4ee}nav button.on svg{color:var(
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .chip{max-width:100%;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer;white-space:normal;overflow-wrap:break-word;text-align:center}
 .chip.on{background:var(--green);color:#fff;border-color:var(--green)}
+.reply-templates{margin:8px 0 2px}.reply-templates .tt-label{font-weight:800;color:#8a6d1f;font-size:12.5px;margin-bottom:2px}.reply-templates .chips{margin-top:4px;gap:6px}.reply-templates .chip{border-color:#d4a63a;background:#fffaf0;color:var(--green);padding:7px 12px;font-size:12.5px;min-height:36px}.reply-templates .chip:active{background:var(--green);color:#fff}
 .terms-templates{margin-top:14px}.terms-templates .tt-label{font-weight:800;color:var(--green);margin-bottom:2px}.terms-templates .chip{border-color:#d4a63a;background:#fffaf0;color:var(--green)}.terms-templates .chip.on{background:var(--green);color:#fff;border-color:var(--green)}.terms-templates .chip.tt-clear{background:#fff;border-color:var(--line);color:#8a6d1f}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:none;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}
@@ -593,7 +594,7 @@ html,body{overflow-x:hidden}
       <label>رقم الفاتورة</label><input id="clInvoice">
       <label>الرقم التسلسلي</label><input id="clSerial">
       <label>جوال العميل</label><input id="clPhone" inputmode="tel">
-      <label>وصف العطل / الطلب *</label><textarea id="clDesc" rows="3" required></textarea>
+      <label>وصف العطل / الطلب *</label><div class="reply-templates"><div class="tt-label">خيارات وصف جاهزة — اضغط للإدراج ثم عدّل:</div><div class="chips" id="clDescTemplates"></div></div><textarea id="clDesc" rows="3" required></textarea>
       <button class="btn">حفظ المطالبة</button>
     </form>
   </div>
@@ -1837,7 +1838,8 @@ function renderClaims(){
     </div><div class="claim-edit"><label>الحالة</label><select id="cs-${i}">${options.map(k=>
       `<option value="${esc(k)}" ${status===k?'selected':''}>${esc(claimStatus[k]||k)}</option>`).join('')}</select>
     <label>${c._source==='shared'?'رد فني يصل المستهلك فوراً':'رد فني (مطالبة يدوية — لا تصل لمستهلك)'}</label>
-    <textarea id="cr-${i}" rows="2" maxlength="2000">${esc(c.technicalReply||c.merchantReply||'')}</textarea>
+    <div class="reply-templates"><div class="tt-label">ردود فنية جاهزة — اضغط للإدراج ثم عدّل:</div><div class="chips">${CLAIM_REPLY_TEMPLATES.map((t,ti)=>`<button type="button" class="chip" onclick="insertClaimReply(${i},${ti})">${esc(t.label)}</button>`).join('')}</div></div>
+    <textarea id="cr-${i}" rows="3" maxlength="2000">${esc(c.technicalReply||c.merchantReply||'')}</textarea>
     <button class="btn ghost" onclick="saveClaim(${i})">حفظ الحالة والرد الفني</button></div></div>`}).join('')
     ||'<p class="mut">لا مطالبات بعد.</p>'}
 async function saveClaim(i){const c=claims[i];if(!c)return;
@@ -1896,6 +1898,58 @@ agent:'الجهاز مشمول بضمان الوكيل المعتمد / الشر
 store:'المنتج مشمول بضمان المتجر ضد عيوب الصناعة فقط ولا يشمل الكسر، السوائل، القطع، أو سوء الاستخدام. للاستفادة من الضمان يرجى إبراز هذه الفاتورة الرقمية مع إحضار المنتج بكرتونه الأصلي وجميع ملحقاته.',
 repair:'يسري الضمان على نفس العطل والقطعة المستبدلة فقط لمدة الضمان المحددة في الفاتورة، ولا يشمل أي أعطال أخرى أو التلف الناتج عن السقوط، السوائل، أو سوء الاستخدام أو فتح الجهاز خارج المتجر.',
 clear:''};
+
+/* v23: ردود فنية جاهزة للمطالبات — الضغط يضيف النص لما هو مكتوب ولا يمسحه،
+   والنص المدرج قابل للتعديل قبل الحفظ/الإرسال. */
+const CLAIM_REPLY_TEMPLATES=[
+{label:'استلام وبدء الفحص',text:'عميلنا العزيز، تم استلام مطالبتكم بنجاح وبدأ فريقنا الفني فحص المنتج والتحقق من حالة الضمان. سنوافيكم بنتيجة الفحص خلال [المدة]، وشكراً لثقتكم بنا.'},
+{label:'طلب صور / معلومات',text:'عميلنا العزيز، لاستكمال دراسة مطالبتكم نرجو تزويدنا بصور أو مقطع فيديو يوضح العطل، مع صورة الرقم التسلسلي للمنتج إن أمكن. بمجرد وصولها سنستكمل الفحص ونرد عليكم.'},
+{label:'تحديد موعد إحضار',text:'عميلنا العزيز، نرجو إحضار المنتج إلى فرعنا بتاريخ [الموعد] مع الفاتورة أو رقم المطالبة، لإجراء الفحص الفني اللازم. في حال تعذر الموعد نرجو إشعارنا لترتيب موعد بديل.'},
+{label:'قبول الصيانة تحت الضمان',text:'عميلنا العزيز، بعد الفحص الفني تبيّن أن العطل مشمول بالضمان، وتم قبول مطالبتكم وبدء أعمال الصيانة دون أي تكلفة عليكم. المدة المتوقعة للإنجاز [المدة] وسنعلمكم عند جاهزية المنتج.'},
+{label:'انتظار قطعة غيار',text:'عميلنا العزيز، مطالبتكم قيد التنفيذ وننتظر وصول قطعة الغيار اللازمة لإتمام الإصلاح. المدة التقريبية المتوقعة [المدة]، وسنتواصل معكم فور وصولها واستكمال الصيانة. نشكر صبركم وتفهمكم.'},
+{label:'الاستبدال',text:'عميلنا العزيز، بعد الفحص الفني تقرر استبدال منتجكم بمنتج مماثل وفق شروط الضمان. نرجو الحضور بتاريخ [الموعد] مع المنتج الحالي وملحقاته لإتمام الاستبدال.'},
+{label:'اكتمل الإصلاح — جاهز للاستلام',text:'عميلنا العزيز، يسعدنا إعلامكم باكتمال إصلاح منتجكم واجتيازه الفحص الفني، وهو جاهز للاستلام من فرعنا اعتباراً من [الموعد]. نرجو إحضار رقم المطالبة عند الاستلام.'},
+{label:'تأخير واعتذار',text:'عميلنا العزيز، نعتذر عن التأخير في إنجاز مطالبتكم بسبب [سبب التأخير]. ما زالت مطالبتكم قيد المتابعة بأولوية، والموعد المتوقع للإنجاز [الموعد]، وسنوافيكم بأي مستجد فوراً.'},
+{label:'خارج الضمان — طلب موافقة على التكلفة',text:'عميلنا العزيز، بعد الفحص الفني تبيّن أن العطل ناتج عن [سبب العطل] وهو غير مشمول بالضمان. تكلفة الإصلاح التقديرية [المبلغ] ريال شاملة [القطع والأجور/الضريبة]. لن نبدأ الإصلاح إلا بعد موافقتكم، فهل توافقون على المضي؟'},
+{label:'رفض المطالبة مع السبب',text:'عميلنا العزيز، نأسف لإفادتكم بعدم إمكانية قبول المطالبة، وذلك لأن [سبب الرفض: انتهاء مدة الضمان / سوء استخدام / عدم تطابق الرقم التسلسلي] وفق شروط الضمان الموثقة في فاتورتكم. يسعدنا خدمتكم بإصلاح مدفوع بتكلفة تقديرية [المبلغ] ريال إن رغبتم، وشكراً لتفهمكم.'},
+{label:'لا يوجد عطل بعد الفحص',text:'عميلنا العزيز، أجرينا فحصاً فنياً شاملاً للمنتج ولم يتبيّن وجود عطل، والمنتج يعمل ضمن المواصفات الطبيعية. إن تكررت المشكلة نرجو توثيقها بصورة أو فيديو وإعادة فتح المطالبة وسنخدمكم فوراً.'},
+{label:'طلب إحضار الملحقات',text:'عميلنا العزيز، لاستكمال إجراءات مطالبتكم نرجو إحضار ملحقات المنتج الأصلية ([الملحقات المطلوبة]) إلى فرعنا بتاريخ [الموعد]، حتى نتمكن من إتمام الفحص أو الاستبدال.'}];
+const MANUAL_CLAIM_DESC_TEMPLATES=[
+{label:'لا يعمل نهائياً',text:'العميل يفيد بأن الجهاز لا يعمل نهائياً ولا يستجيب عند التشغيل، وطلب فحصه وصيانته تحت الضمان.'},
+{label:'يتوقف / ينطفئ',text:'العميل يفيد بأن الجهاز يتوقف وينطفئ من تلقاء نفسه أثناء الاستخدام، وطلب فحص سبب الانطفاء وإصلاحه.'},
+{label:'صوت غير طبيعي',text:'العميل يفيد بصدور صوت غير طبيعي من الجهاز عند التشغيل، وطلب فحصه فنياً.'},
+{label:'حرارة زائدة',text:'العميل يفيد بارتفاع حرارة الجهاز بشكل زائد أثناء الاستخدام العادي، وطلب فحصه وإصلاح سبب الحرارة.'},
+{label:'بطارية / شحن',text:'العميل يفيد بضعف البطارية / عدم الشحن بشكل طبيعي رغم الشاحن الأصلي، وطلب فحص البطارية ومنفذ الشحن.'},
+{label:'شاشة / عرض',text:'العميل يفيد بوجود مشكلة في الشاشة / العرض دون سقوط أو كسر، وطلب فحصها وإصلاحها أو استبدالها.'},
+{label:'تسريب',text:'العميل يفيد بوجود تسريب من الجهاز أثناء الاستخدام وأوقف تشغيله، وطلب فحص مصدر التسريب وإصلاحه.'},
+{label:'كسر أو ضرر ظاهر',text:'يوجد كسر / ضرر ظاهر في [الجزء المتضرر]، والعميل يطلب تقييم الحالة وإفادته بشمول الضمان أو تكلفة الإصلاح.'},
+{label:'عطل متكرر بعد إصلاح',text:'العميل يفيد بعودة نفس العطل بعد إصلاح سابق بتاريخ [تاريخ الإصلاح السابق]، ويطلب معالجته نهائياً أو الاستبدال.'},
+{label:'فحص دوري',text:'العميل يطلب فحصاً وصيانة دورية للمنتج المشمول بالضمان.'},
+{label:'طلب استبدال',text:'العميل يطلب استبدال المنتج تحت الضمان بسبب عطل مصنعي: [وصف العطل].'},
+{label:'طلب استرجاع',text:'العميل يطلب استرجاع قيمة المنتج بسبب [سبب الاسترجاع]، والمنتج بحالته الأصلية مع الفاتورة.'}];
+function appendTemplateText(current,addition){
+  const base=String(current||'').replace(/\s+$/,'');
+  if(!base)return addition;
+  if(base.endsWith(addition))return current;
+  return base+(/[.!؟?،:؛]$/.test(base)?' ':' — ')+addition;
+}
+function insertTemplateInto(el,text){
+  if(!el)return;
+  el.value=appendTemplateText(el.value,text);
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+  el.focus();
+}
+function insertClaimReply(i,ti){
+  const t=CLAIM_REPLY_TEMPLATES[ti];if(!t)return;
+  insertTemplateInto($('cr-'+i),t.text);
+}
+(function(){
+  const box=$('clDescTemplates');if(!box)return;
+  box.innerHTML=MANUAL_CLAIM_DESC_TEMPLATES.map((t,ti)=>`<button type="button" class="chip" data-ti="${ti}">${esc(t.label)}</button>`).join('');
+  box.querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>{
+    insertTemplateInto($('clDesc'),MANUAL_CLAIM_DESC_TEMPLATES[+ch.dataset.ti].text);
+  });
+})();
 document.querySelectorAll('#termsTemplateChips .chip').forEach(ch=>ch.onclick=()=>{
   document.querySelectorAll('#termsTemplateChips .chip').forEach(x=>x.classList.toggle('on',x===ch));
   $('isTerms').value=TERMS_TEMPLATES[ch.dataset.terms]||'';
@@ -2318,7 +2372,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=22;
+const APP_VERSION=23;
 (function(){const l=$('appVersionLabel');if(l)l.textContent='v'+APP_VERSION;const a=$('merchantApkLink');if(a)a.href='https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk';})();
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
