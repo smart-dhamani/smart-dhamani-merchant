@@ -200,6 +200,18 @@ video{width:100%;height:auto;border-radius:14px;background:#000}
 .offline-bar{display:none;background:#7a1f1a;color:#fff;text-align:center;font-weight:800;font-size:13.5px;padding:9px 14px}
 .offline-bar.show{display:block}
 .offline-bar.online{background:var(--green2)}
+.decl-box{margin-top:16px;border:1.5px solid var(--gold);background:linear-gradient(180deg,#fffdf6,#fdf8ec);border-radius:16px;padding:14px;min-width:0}
+.decl-box>h3{margin:0 0 4px;font-size:15.5px;color:var(--green);overflow-wrap:break-word}
+.decl-box .decl-sub{margin:0;color:var(--mut);font-size:13px;font-weight:700;line-height:1.7}
+.cond-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.cond-opt{display:flex;align-items:center;gap:9px;min-width:0;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px 10px;font-weight:900;cursor:pointer;overflow-wrap:break-word;line-height:1.5}
+.cond-opt input{width:20px;height:20px;flex:0 0 auto;accent-color:var(--green);margin:0}
+.cond-opt:has(input:checked){border-color:var(--green);background:#e9f4ee;color:var(--green)}
+.decl-text{margin-top:12px;max-height:190px;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere;white-space:pre-wrap;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.95;font-weight:600}
+.decl-accept{display:flex;align-items:flex-start;gap:10px;margin-top:12px;font-weight:900;font-size:14.5px;line-height:1.7;cursor:pointer;overflow-wrap:break-word}
+.decl-accept input{width:23px;height:23px;flex:0 0 auto;accent-color:var(--green);margin:2px 0 0}
+.decl-accept input:disabled{opacity:.45}
+.decl-view{white-space:pre-wrap;overflow-wrap:anywhere;background:#fffdf6;border:1.5px solid var(--gold);border-radius:14px;padding:14px;font-size:14.5px;line-height:2;font-weight:600;max-height:55dvh;overflow-y:auto}
 .quick-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#eef4f0;border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:900;color:var(--green)}
 .quick-toggle small{display:block;color:var(--mut);font-weight:700;font-size:12.5px}
 #issueForm.quick-on .opt-field{display:none}
@@ -519,7 +531,23 @@ html,body{overflow-x:hidden}
       <button type="button" class="send-opt" data-send="code"><span class="s3d gold sm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8-8M16 7l3 3M13.5 9.5l2.5 2.5"/></svg></span>كود استلام يدوي</button>
     </div>
     <p class="mut" id="sendHint">بعد الإصدار يظهر QR ورابط القبول وزر واتساب لرقم العميل.</p>
-    <button class="btn" id="issueBtn">إصدار الضمان وتوليد QR</button>
+    <div class="decl-box" id="isDeclBox">
+      <h3>حالة المنتج وإقرار المنشأة *</h3>
+      <p class="decl-sub">اختر حالة المنتج أولاً، ثم اقرأ الإقرار وإخلاء المسؤولية ووافق عليهما. لا يصدر الضمان دون اختيار الحالة والموافقة.</p>
+      <label>حالة المنتج *</label>
+      <div class="cond-grid" role="radiogroup" aria-label="حالة المنتج">
+        <label class="cond-opt"><input type="radio" name="isCondition" value="new">جديد</label>
+        <label class="cond-opt"><input type="radio" name="isCondition" value="used_under_warranty">مستعمل بضمان ساري</label>
+      </div>
+      <div id="isConditionNotesWrap" class="hidden">
+        <label>ملاحظات حالة الجهاز / أي عيوب ظاهرة (اختياري)</label>
+        <textarea id="isConditionNotes" rows="2" maxlength="500" placeholder="مثال: خدش بسيط في الإطار، البطارية 89%"></textarea>
+      </div>
+      <label>نص إقرار المنشأة وإخلاء مسؤولية المنصة</label>
+      <div class="decl-text" id="isDeclText" tabindex="0"></div>
+      <label class="decl-accept"><input type="checkbox" id="isDeclAccept" disabled><span>قرأتُ الإقرار وإخلاء المسؤولية أعلاه وأوافق عليهما موافقةً كاملةً</span></label>
+    </div>
+    <button class="btn" id="issueBtn" disabled>إصدار الضمان وتوليد QR</button>
     </div></div>
   </form></div>
 </section>
@@ -707,7 +735,7 @@ html,body{overflow-x:hidden}
     <button class="btn danger" onclick="dangerDeleteAccount()">حذف حساب المنشأة وبياناته نهائياً</button>
   </div>
   <div class="card" id="appUpdateCard"><h2>تحديث التطبيق</h2>
-    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v21</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
+    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v25</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
     <p class="mut" id="appUpdateStatus" role="status"></p>
     <button type="button" class="btn" id="appUpdateBtn" onclick="checkAppUpdate(this)">التحقق من التحديثات</button>
     <a class="btn ghost" id="merchantApkLink" href="https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk" target="_blank" rel="noopener noreferrer">تنزيل تطبيق التاجر APK (أندرويد)</a>
@@ -861,6 +889,8 @@ function wState(w){
   return['active','سارٍ','ok']}
 function go(v){
   if(uid&&!session){showWho();return}
+  /* فتح نموذج الإصدار يصفّر موافقة الإقرار: لا موافقة محمولة من مرة سابقة */
+  if(v==='issue'){const a=$('isDeclAccept');if(a&&a.checked){a.checked=false;refreshDeclaration('is')}}
   if(v==='claims'&&!can('claims')){toast('المطالبات غير متاحة لدورك الحالي.',1);v='home'}
   if(v==='est'&&!can('settings')){toast('إعدادات المنشأة للمالك فقط.',1);v='home'}
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='view-'+v));
@@ -1053,15 +1083,24 @@ async function applyTransferDecision(warrantyId,data){
   const entry=auditEntry(rejected?'warranty_rejected':'issued_link_accepted',w.claimCode||'');
   const auditLog=[...(w.auditLog||[]),entry].slice(-200);
   const consumerUid=data.claimedByUid||data.acceptedBy||'';
+  /* إقرار العميل/المستلم إن وصل مع القبول (عقد الأفراد) يُنسخ لسجل المنشأة */
+  const custDeclText=typeof data.declarationText==='string'?data.declarationText.slice(0,8000):'';
+  const custDeclAtRaw=data.acceptedAt||data.declarationAcceptedAt||'';
+  const custDeclAt=custDeclText?(typeof custDeclAtRaw==='string'&&custDeclAtRaw?custDeclAtRaw:(declIso(custDeclAtRaw)||nowIso)):'';
   const patch=rejected
     ?{consumerAcceptanceStatus:'rejected',consumerRejectionReason:data.claimedBy.slice(13).trim(),
       consumerDecisionAt:data.claimedAt||nowIso,tokenUsed:true,auditLog,updatedAt:nowIso}
     :{consumerAcceptanceStatus:'accepted',deliveryStatus:'claimed_via_qr',
       /* acceptedBy يربط سجل الصيانة المشترك بالمستهلك القابل (عقد v88) */
       ...(consumerUid?{acceptedBy:String(consumerUid).slice(0,128)}:{}),
+      ...(custDeclText?{declarationText:custDeclText,acceptedAt:custDeclAt}:{}),
       consumerDecisionAt:data.claimedAt||nowIso,claimedAt:data.claimedAt||nowIso,tokenUsed:true,auditLog,updatedAt:nowIso};
   Object.assign(w,patch);renderAll();
-  try{await db.doc('users/'+uid+'/warranties/'+warrantyId).update(patch)}catch(_){}
+  try{await db.doc('users/'+uid+'/warranties/'+warrantyId).update(patch)}
+  catch(_){/* إن رفضت القواعد حقول إقرار العميل الجديدة لا نكسر مرآة القبول */
+    if(patch.declarationText){const rest={...patch};delete rest.declarationText;delete rest.acceptedAt;
+      try{await db.doc('users/'+uid+'/warranties/'+warrantyId).update(rest);
+        delete w.declarationText;delete w.acceptedAt;renderAll()}catch(__){}}}
   /* One-time: kill the twin link (long code / short code) at once. */
   [w.claimCode,w.shortCode].filter(Boolean).forEach(code=>db.doc('transfers/'+code).delete().catch(()=>{}));
   if(!rejected&&profile.notificationsEnabled!==false&&profile.notifyAccepted!==false){
@@ -1374,6 +1413,108 @@ async function reserveInvoiceSeq(invoice){
       tx.set(ref,{invoiceYear:year,invoiceSeq:seq,updatedAt:new Date().toISOString()},{merge:true})});
   if(invoiceCounter.year<year||(invoiceCounter.year===year&&invoiceCounter.seq<seq))
     invoiceCounter={year,seq}}
+/* ===== v25: إقرار المنشأة القانوني وإخلاء مسؤولية المنصة =====
+   عقد حقول مشترك مع تطبيق الأفراد، يُحفظ داخل مستند ضمان المنشأة
+   وداخل warrantySnapshot في مستند رابط القبول (transfers) الذي يصل
+   العميل عبر واتساب / QR المحل / الكود اليدوي. لا يوجد باركود SD1
+   في تطبيق المنشآت: QR هنا رابط قبول سحابي، فالنص الكامل محفوظ في
+   مستند الرابط السحابي نفسه لا داخل الباركود. */
+const MERCHANT_DECLARATION_VERSION='v1.0';
+function buildMerchantDeclarationText(o){
+  const cond=o&&o.productCondition;
+  if(cond!=='new'&&cond!=='used_under_warranty')return '';
+  const notes=String(o.conditionNotes||'').trim();
+  const serial=String(o.serialNumber||'').trim();
+  const invoice=String(o.invoice||'').trim();
+  const condSeg=cond==='new'
+    ?'وبأن المنتج المُباع جديد وبحالته الأصلية ومطابق للوصف المعلن عنه'
+    :'وبأن المنتج المُباع مستعمل بحالة موثّقة ومبيّنة للمشتري ('+(notes||'بعد الفحص والمعاينة')+')، وأن الضمان المدوّن سارٍ للمدة المتبقية وفق الشروط المحددة';
+  const matchSeg=serial
+    ?'ومطابقة رقمه التسلسلي/IMEI ('+serial+') لما هو مدوّن في هذه الفاتورة'
+    :invoice
+      ?'ومطابقة نوع المنتج ومواصفاته وكميته لما هو مدوّن في هذه الفاتورة رقم ('+invoice+')، مع الإقرار بأن المنتج لا يحمل رقماً تسلسلياً مسجلاً'
+      :'ومطابقة نوع المنتج ومواصفاته وكميته لما هو مدوّن في بيانات هذا الضمان، مع الإقرار بأن المنتج لا يحمل رقماً تسلسلياً مسجلاً';
+  return 'تقرّ المنشأة المصدِرة (التاجر) بصحة جميع البيانات المسجلة في هذه الفاتورة، '+condSeg+'، '+matchSeg
+    +'. كما تتعهد المنشأة بالالتزام الكامل بشروط وأحكام الضمان والصيانة والاستبدال الموضحة طوال المدة المحددة، وفق أنظمة ولوائح وزارة التجارة السعودية. يُعد هذا الإصدار الإلكتروني عبر منصة «ضماني الذكي للمنشآت» دليلاً رقمياً معتبراً على التزام المنشأة بالضمان من التاريخ والوقت الموثقين.'
+    +'\n\nإخلاء مسؤولية المنصة: تُخلي منصة «ضماني الذكي» ومالكها مسؤوليتهما التامة عن أي خطأ في إدخال البيانات من قِبل المنشأة، أو أي خلاف ينشأ بين المنشأة والعميل بشأن جودة المنتج أو عيوب التصنيع أو قيمة البيع أو مدى شمول العطل للضمان أو تأخر الصيانة؛ حيث يقتصر دور المنصة على التوثيق الرقمي وحفظ السجل الإلكتروني فقط دون أن يكون طرفاً في عقد البيع أو الضمان.'}
+/* حقول العقد كما تُحفظ وتُرسل للعميل؛ acceptedAtIso وقت ISO لحمولة
+   الرابط، ومستند المنشأة السحابي يُكتب فوقه serverTimestamp(). */
+function merchantDeclarationFields(o,acceptedAtIso){
+  const cond=o.productCondition;
+  const notes=cond==='used_under_warranty'?String(o.conditionNotes||'').trim():'';
+  const serial=String(o.serialNumber||'').trim();
+  return{productCondition:cond,conditionNotes:notes,
+    merchantDeclarationAccepted:true,merchantDeclarationVersion:MERCHANT_DECLARATION_VERSION,
+    merchantHasSerialNumber:!!serial,
+    merchantDeclarationText:buildMerchantDeclarationText({productCondition:cond,conditionNotes:notes,serialNumber:serial,invoice:o.invoice}),
+    merchantAcceptedAt:acceptedAtIso,merchantAcceptedByUid:(auth.currentUser&&auth.currentUser.uid)||uid||'',
+    platformDisclaimerAccepted:true}}
+function declConditionLabel(v){return v==='new'?'جديد':v==='used_under_warranty'?'مستعمل بضمان ساري':''}
+function declTimeMs(v){
+  if(v==null||v==='')return NaN;
+  if(typeof v==='number')return v;
+  if(typeof v==='string')return Date.parse(v);
+  if(typeof v.toDate==='function')return v.toDate().getTime();
+  if(typeof v.seconds==='number')return v.seconds*1000+Math.floor((v.nanoseconds||0)/1e6);
+  return NaN}
+function fmtDeclWhen(v){const t=declTimeMs(v);if(isNaN(t))return'';
+  return new Intl.DateTimeFormat('ar-SA-u-nu-latn',{timeZone:'Asia/Riyadh',dateStyle:'medium',timeStyle:'short'}).format(new Date(t))}
+function declIso(v){const t=declTimeMs(v);return isNaN(t)?'':new Date(t).toISOString()}
+/* واجهة إقرار قابلة لإعادة الاستخدام ببادئة: is=نموذج الإصدار،
+   ed=تعديل قبل القبول، rt=إعادة إرسال ضمان قديم دون إقرار.
+   ctx: {serial:()=>قيمة, invoice:()=>قيمة, gate:(ready)=>تعطيل/تفعيل زر الإصدار} */
+const DECL_CTX={};
+function declRead(prefix){
+  const picked=document.querySelector('input[name="'+prefix+'Condition"]:checked');
+  const notesEl=$(prefix+'ConditionNotes');
+  return{productCondition:picked?picked.value:'',
+    conditionNotes:notesEl?notesEl.value.trim():''}}
+function declReady(prefix){
+  const d=declRead(prefix),box=$(prefix+'DeclAccept');
+  return !!d.productCondition&&!!(box&&box.checked)}
+function refreshDeclaration(prefix){
+  const ctx=DECL_CTX[prefix];if(!ctx)return;
+  const d=declRead(prefix);
+  const wrap=$(prefix+'ConditionNotesWrap');
+  if(wrap)wrap.classList.toggle('hidden',d.productCondition!=='used_under_warranty');
+  const text=buildMerchantDeclarationText({productCondition:d.productCondition,
+    conditionNotes:d.conditionNotes,serialNumber:ctx.serial(),invoice:ctx.invoice()});
+  const box=$(prefix+'DeclText'),accept=$(prefix+'DeclAccept');
+  if(box){
+    const shown=text||'اختر حالة المنتج أولاً (جديد / مستعمل بضمان ساري) ليظهر هنا نص إقرار المنشأة وإخلاء مسؤولية المنصة كاملاً قبل الموافقة والإصدار.';
+    /* أي تغيير في النص بعد الموافقة يُلغي الموافقة: لا موافقة على نص لم يُقرأ */
+    if(accept&&accept.checked&&box.dataset.declText!==undefined&&box.dataset.declText!==shown)accept.checked=false;
+    box.dataset.declText=shown;box.textContent=shown}
+  if(accept)accept.disabled=!d.productCondition;
+  if(ctx.gate)ctx.gate(declReady(prefix))}
+function wireDeclaration(prefix,ctx){
+  DECL_CTX[prefix]=ctx;
+  document.querySelectorAll('input[name="'+prefix+'Condition"]').forEach(r=>
+    r.addEventListener('change',()=>refreshDeclaration(prefix)));
+  const notes=$(prefix+'ConditionNotes');
+  if(notes)notes.addEventListener('input',()=>refreshDeclaration(prefix));
+  const accept=$(prefix+'DeclAccept');
+  if(accept)accept.addEventListener('change',()=>refreshDeclaration(prefix));
+  (ctx.watch||[]).forEach(id=>{const el=$(id);
+    if(el)el.addEventListener('input',()=>refreshDeclaration(prefix))});
+  refreshDeclaration(prefix)}
+function declarationBlockHtml(prefix,notesValue){
+  return `<div class="decl-box">
+      <h3>حالة المنتج وإقرار المنشأة *</h3>
+      <p class="decl-sub">اختر حالة المنتج أولاً، ثم اقرأ الإقرار وإخلاء المسؤولية ووافق عليهما. لا يصدر الضمان دون اختيار الحالة والموافقة.</p>
+      <label>حالة المنتج *</label>
+      <div class="cond-grid" role="radiogroup" aria-label="حالة المنتج">
+        <label class="cond-opt"><input type="radio" name="${prefix}Condition" value="new">جديد</label>
+        <label class="cond-opt"><input type="radio" name="${prefix}Condition" value="used_under_warranty">مستعمل بضمان ساري</label>
+      </div>
+      <div id="${prefix}ConditionNotesWrap" class="hidden">
+        <label>ملاحظات حالة الجهاز / أي عيوب ظاهرة (اختياري)</label>
+        <textarea id="${prefix}ConditionNotes" rows="2" maxlength="500" placeholder="مثال: خدش بسيط في الإطار، البطارية 89%">${esc(notesValue||'')}</textarea>
+      </div>
+      <label>نص إقرار المنشأة وإخلاء مسؤولية المنصة</label>
+      <div class="decl-text" id="${prefix}DeclText" tabindex="0"></div>
+      <label class="decl-accept"><input type="checkbox" id="${prefix}DeclAccept" disabled><span>قرأتُ الإقرار وإخلاء المسؤولية أعلاه وأوافق عليهما موافقةً كاملةً</span></label>
+    </div>`}
 function syncQuickMode(){
   let on=true;try{on=localStorage.getItem('dhm-quick-mode')!=='0'}catch(_){}
   $('quickMode').checked=on;$('issueForm').classList.toggle('quick-on',on)}
@@ -1381,6 +1522,9 @@ $('quickMode').addEventListener('change',e=>{
   $('issueForm').classList.toggle('quick-on',e.target.checked);
   try{localStorage.setItem('dhm-quick-mode',e.target.checked?'1':'0')}catch(_){}});
 syncQuickMode();renderPresets();suggestInvoice();
+wireDeclaration('is',{serial:()=>$('isSerial').value,invoice:()=>$('isInvoice').value,
+  watch:['isSerial','isInvoice'],
+  gate:ready=>{const b=$('issueBtn');if(b)b.disabled=!ready}});
 document.querySelectorAll('#sendGrid .send-opt:not(:disabled)').forEach(o=>o.onclick=()=>{
   document.querySelectorAll('#sendGrid .send-opt').forEach(x=>x.classList.remove('on'));o.classList.add('on');sendChannel=o.dataset.send;
   $('sendHint').textContent=o.dataset.send==='whatsapp'?'بعد الإصدار يظهر QR ورابط القبول وزر واتساب لرقم العميل.':o.dataset.send==='qr'?'بعد الإصدار اعرض QR للعميل ليمسحه بحسابه في المحل.':'بعد الإصدار يظهر كود قصير DHM-XXXX ليدخله العميل يدوياً في تطبيق الأفراد.'});
@@ -1409,10 +1553,14 @@ async function uniqueShortCode(){
    One-time use is enforced by the consumer claim transaction
    (claimed=false -> true once); the merchant mirrors tokenUsed and
    deletes the twin link the moment either code is claimed. */
-function cleanWarrantyDoc(w){const o={...w};Object.keys(o).forEach(k=>{if(o[k]===undefined||o[k]===null||o[k]==='')delete o[k]});return o}
+function cleanWarrantyDoc(w){const o={...w};Object.keys(o).forEach(k=>{if(k==='conditionNotes')return;/* عقد الإقرار: "" قيمة صريحة لا تُحذف */if(o[k]===undefined||o[k]===null||o[k]==='')delete o[k]});return o}
 async function publishLink(w){
   const now=new Date(), exp=new Date(now.getTime()+24*3600*1000);
   const snap=toWarrantyDoc(w);
+  /* حمولة الرابط المنقولة للعميل تحمل وقت قبول الإقرار ISO string دائماً،
+     حتى لو قُرئ مستند المنشأة من السحابة كـ serverTimestamp. */
+  if(snap.merchantAcceptedAt!==undefined){const iso=declIso(snap.merchantAcceptedAt);
+    if(iso)snap.merchantAcceptedAt=iso;else delete snap.merchantAcceptedAt}
   const docFor=code=>({code,id:code,warrantyId:w.id,warrantySnapshot:snap,
     fromOwner:(profile.merchantName||'').slice(0,200),fromUid:uid,
     originalInvoiceFingerprint:(w.vatNumber||'')+'|'+w.invoice+'|'+w.purchase,
@@ -1434,6 +1582,9 @@ function copyText(text,label){
 function fallbackCopy(text,done){const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
   document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(_){toast('انسخ يدوياً: '+text,1)}ta.remove()}
 $('issueForm').onsubmit=async e=>{e.preventDefault();
+  const decl=declRead('is');
+  if(!decl.productCondition)return toast('اختر حالة المنتج أولاً: جديد أو مستعمل بضمان ساري.',1);
+  if(!declReady('is'))return toast('اقرأ إقرار المنشأة وإخلاء المسؤولية ووافق عليهما قبل الإصدار.',1);
   const phone=normPhone($('isPhone').value);if(!phone)return toast('رقم جوال العميل السعودي غير صحيح (05xxxxxxxx).',1);
   const se=serialError($('isSerial').value);if(se)return toast(se,1);
   const months=durMonths||Math.min(120,Math.max(1,+$('isMonthsCustom').value||12));
@@ -1455,17 +1606,24 @@ $('issueForm').onsubmit=async e=>{e.preventDefault();
       issuedByName:session.name,issuedByStaffId:session.staffId,issuedByRole:session.role,
       auditLog:[auditEntry('warranty_issued','')],
       consumerAcceptanceStatus:'pending_acceptance',ownerId:uid,merchantId:uid,
+      ...merchantDeclarationFields({productCondition:decl.productCondition,conditionNotes:decl.conditionNotes,
+        serialNumber:$('isSerial').value.trim(),invoice:$('isInvoice').value.trim()},new Date().toISOString()),
       createdAt:new Date().toISOString()};
     w.auditLog[0].details=w.claimCode;
-    await db.doc('users/'+uid+'/warranties/'+id).set(toWarrantyDoc(w));
+    /* مستند المنشأة السحابي: وقت قبول الإقرار serverTimestamp،
+       وحمولة رابط القبول تحمل نفس الوقت ISO string (عقد مشترك). */
+    await db.doc('users/'+uid+'/warranties/'+id).set({...toWarrantyDoc(w),
+      merchantAcceptedAt:firebase.firestore.FieldValue.serverTimestamp()});
     const url=await publishLink(w);
     reserveInvoiceSeq(w.invoice).catch(()=>{});
     if(!warranties.some(x=>x.id===w.id)){warranties.unshift(w);renderAll()}
     e.target.reset();delete $('isInvoice').dataset.manual;
+    /* الموافقة والحالة تتصفران بعد كل إصدار: لا تُحمل موافقة سابقة */
+    refreshDeclaration('is');
     $('presetSummary').classList.remove('show');applyDefaults();
     showIssued(w,url);toast('تم إصدار الضمان ✅');
   }catch(err){toast('تعذر الإصدار: '+(err.code==='permission-denied'?'رفضت السحابة النشر (لا توجد صلاحية).':err.message),1)}
-  btn.disabled=false;btn.textContent='إصدار الضمان وتوليد QR'};
+  btn.textContent='إصدار الضمان وتوليد QR';refreshDeclaration('is')};
 function showIssued(w,url){
   const msg=`فاتورة صادرة من ${w.store} عبر ضماني الذكي.\nالمنتج: ${w.product}\nافتح الرابط وسجّل دخولك بحسابك الفرد لقبول الفاتورة وحفظ الضمان أو رفضه:\n${url}\nأو أدخل الكود القصير في تطبيق الأفراد: ${w.shortCode||''}\nالرابط والكود مؤقتان صالحان 24 ساعة ويُستخدمان مرة واحدة.`;
   openSheet(`<h2>تم إصدار الضمان — بانتظار قبول العميل</h2>${String(w.vatNumber||'').length!==15?'<p class="mut">تنبيه: الرقم الضريبي في إعدادات المنشأة ليس 15 رقماً، أكمله من تبويب المنشأة.</p>':''}
@@ -1485,6 +1643,39 @@ function showIssued(w,url){
 function openSheet(html){$('sheet').innerHTML=html;$('modal').classList.add('on')}
 function closeSheet(){$('modal').classList.remove('on')}
 $('modal').onclick=e=>{if(e.target.id==='modal')closeSheet()};
+function declarationSectionHtml(w){
+  const condLabel=declConditionLabel(w.productCondition);
+  const hasMerchantDecl=w.merchantDeclarationAccepted===true||!!w.merchantDeclarationText;
+  const custText=w.declarationText||w.consumerDeclarationText||'';
+  const custAt=w.acceptedAt||w.declarationAcceptedAt||'';
+  let h='<h2 style="margin-top:16px">حالة التوثيق والإقرار</h2>';
+  if(condLabel)h+=`<div class="kv"><span>حالة المنتج</span><b>${esc(condLabel)}</b></div>`;
+  if(w.conditionNotes)h+=`<div class="kv"><span>ملاحظات حالة الجهاز</span><b>${esc(w.conditionNotes)}</b></div>`;
+  if(hasMerchantDecl){
+    const when=fmtDeclWhen(w.merchantAcceptedAt);
+    h+=`<p class="onboard-note" style="margin-top:12px">✓ إقرار المنشأة: موثّق${when?' بتاريخ '+esc(when):''}</p>`;
+    if(w.merchantDeclarationText)
+      h+=`<button class="btn ghost" onclick="showDeclarationText('${w.id}','merchant')">عرض نص إقرار المنشأة</button>`;
+  }else{
+    h+='<p class="mut" style="margin-top:10px">لا يوجد إقرار موثق لهذا الضمان (صدر قبل تفعيل الإقرارات)</p>';
+  }
+  if(custText){
+    const when=fmtDeclWhen(custAt);
+    h+=`<p class="onboard-note" style="margin-top:12px">✓ إقرار العميل/المستلم: موثّق${when?' بتاريخ '+esc(when):''}</p>
+    <button class="btn ghost" onclick="showDeclarationText('${w.id}','customer')">عرض نص الإقرار</button>`;
+  }
+  return h}
+function showDeclarationText(id,who){
+  const w=warranties.find(x=>x.id===id);if(!w)return;
+  const isMerchant=who==='merchant';
+  const text=isMerchant?(w.merchantDeclarationText||''):(w.declarationText||w.consumerDeclarationText||'');
+  if(!text)return toast('لا يوجد نص إقرار محفوظ لهذا الضمان.',1);
+  const when=fmtDeclWhen(isMerchant?w.merchantAcceptedAt:(w.acceptedAt||w.declarationAcceptedAt));
+  openSheet(`<h2>${isMerchant?'نص إقرار المنشأة':'نص إقرار العميل/المستلم'}</h2>
+  ${when?`<p class="mut">موثّق بتاريخ ${esc(when)} (بتوقيت السعودية)</p>`:''}
+  <div class="decl-view">${esc(text)}</div>
+  <button class="btn ghost" onclick="showWarranty('${w.id}')">رجوع لتفاصيل الضمان</button>
+  <button class="btn ghost" onclick="closeSheet()">إغلاق</button>`)}
 function showWarranty(id){const w=warranties.find(x=>x.id===id);if(!w)return;const st=wState(w);
   const audit=[...(w.auditLog||[])].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   const pending=st[0]==='pending';
@@ -1497,6 +1688,7 @@ function showWarranty(id){const w=warranties.find(x=>x.id===id);if(!w)return;con
      ['حالة كود التسليم',w.tokenUsed?'استُخدم مرة واحدة وانتهى':(w.tokenExpiresAt?'صالح حتى '+fmtWhen(w.tokenExpiresAt):'')],
      ['سبب الرفض',w.consumerRejectionReason],['ملاحظة المنشأة',w.merchantNote],
      ['شروط الضمان',w.warrantyTerms||w.notes]].filter(r=>r[1]).map(r=>`<div class="kv"><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}
+  ${declarationSectionHtml(w)}
   ${!pending&&['accepted','transferred','expired'].includes(st[0])?'<p class="onboard-note" style="margin-top:12px">البيانات الأساسية مقفلة بعد قبول العميل؛ المتاح فقط ملاحظة المنشأة وسجل الصيانة والطباعة.</p>':''}
   ${(w.serviceHistory||[]).length?`<h2 style="margin-top:16px">سجل الصيانة</h2>${[...w.serviceHistory].reverse().map(r=>`<div class="kv"><span>${esc(r.date||'')}</span><b>${esc(r.faultDescription||r.notes||'')}${r.actionTaken?' — '+esc(r.actionTaken):''}${r.technician?' · '+esc(r.technician):''}</b></div>`).join('')}`:''}
   ${can('audit')?`<h2 style="margin-top:16px">سجل التدقيق</h2>${audit.length?audit.map(e=>`<div class="audit-item"><span class="audit-dot"></span><div style="flex:1;min-width:0"><b>${esc(auditLabel(e.action))}</b>${e.issuedByName?`<div class="mut">${esc(e.issuedByName)} · ${esc(ROLE_LABEL[e.issuedByRole]||e.issuedByRole||'')}</div>`:''}</div><span class="when">${esc(fmtWhen(e.at))}</span></div>`).join(''):'<p class="mut">لا أحداث مسجلة لهذا الضمان بعد.</p>'}`:''}
@@ -1539,10 +1731,18 @@ function editPendingWarranty(id){const w=warranties.find(x=>x.id===id);if(!w)ret
   <div><label>مدة الضمان (شهر)</label><input id="edMonths" type="number" min="1" max="120" value="${esc(w.months||12)}"></div></div>
   <label>رقم جوال العميل السعودي *</label><input id="edPhone" inputmode="tel" value="${esc(w.consumerPhone||'')}">
   <label>شروط الضمان</label><textarea id="edTerms" rows="3">${esc(w.warrantyTerms||w.notes||'')}</textarea>
-  <button class="btn" onclick="saveEditPending('${w.id}')">حفظ التعديل وإعادة الإرسال بكود جديد</button>
-  <button class="btn ghost" onclick="showWarranty('${w.id}')">رجوع</button>`)}
+  ${declarationBlockHtml('ed',w.conditionNotes||'')}
+  <button class="btn" id="edSaveBtn" disabled onclick="saveEditPending('${w.id}')">حفظ التعديل وإعادة الإرسال بكود جديد</button>
+  <button class="btn ghost" onclick="showWarranty('${w.id}')">رجوع</button>`);
+  /* التصحيح إصدار جديد: اختيار حالة وموافقة إقرار جديدان دائماً، لا يُحملان من السابق */
+  wireDeclaration('ed',{serial:()=>$('edSerial').value,invoice:()=>$('edInvoice').value,
+    watch:['edSerial','edInvoice'],
+    gate:ready=>{const b=$('edSaveBtn');if(b)b.disabled=!ready}})}
 async function saveEditPending(id){
   const w=warranties.find(x=>x.id===id);if(!w)return;
+  const decl=declRead('ed');
+  if(!decl.productCondition)return toast('اختر حالة المنتج أولاً: جديد أو مستعمل بضمان ساري.',1);
+  if(!declReady('ed'))return toast('اقرأ إقرار المنشأة وإخلاء المسؤولية ووافق عليهما قبل إعادة الإرسال.',1);
   const phone=normPhone($('edPhone').value);if(!phone)return toast('رقم جوال العميل السعودي غير صحيح (05xxxxxxxx).',1);
   const se=serialError($('edSerial').value);if(se)return toast(se,1);
   if(!$('edInvoice').value.trim()||!$('edProduct').value.trim())return toast('رقم الفاتورة واسم المنتج مطلوبان.',1);
@@ -1565,20 +1765,72 @@ async function saveEditPending(id){
       claimCode:newCode(),claimToken:newClaimToken(),shortCode:await uniqueShortCode(),
       tokenUsed:false,tokenExpiresAt:expiresIso,claimExpiresAt:expiresIso,
       replacesWarrantyId:id,editedAt:new Date().toISOString(),updatedAt:new Date().toISOString(),
-      auditLog:[...(old.auditLog||[]),auditEntry('warranty_edited',old.invoice+' ← '+$('edInvoice').value.trim())].slice(-200)};
+      auditLog:[...(old.auditLog||[]),auditEntry('warranty_edited',old.invoice+' ← '+$('edInvoice').value.trim())].slice(-200),
+      ...merchantDeclarationFields({productCondition:decl.productCondition,conditionNotes:decl.conditionNotes,
+        serialNumber:$('edSerial').value.trim(),invoice:$('edInvoice').value.trim()},new Date().toISOString())};
     delete nw.publicVerifyToken;delete nw.publicVerifyCreatedAt;
     delete nw.consumerDecisionAt;delete nw.claimedAt;delete nw.consumerRejectionReason;
     delete nw.acceptedBy;delete nw.acceptedPhoneNormalized;delete nw.claimChannel;delete nw.acceptedAt;
-    await db.doc('users/'+uid+'/warranties/'+newId).set(toWarrantyDoc(nw));
+    delete nw.declarationText;delete nw.consumerDeclarationText;delete nw.declarationAcceptedAt;
+    await db.doc('users/'+uid+'/warranties/'+newId).set({...toWarrantyDoc(nw),
+      merchantAcceptedAt:firebase.firestore.FieldValue.serverTimestamp()});
     [old.claimCode,old.shortCode].filter(Boolean).forEach(code=>db.doc('transfers/'+code).delete().catch(()=>{}));
     await db.doc('users/'+uid+'/warranties/'+id).delete().catch(()=>{});
     warranties=warranties.filter(x=>x.id!==id);warranties.unshift(nw);renderAll();
     const url=await publishLink(nw);
     toast('تم تعديل الضمان وإلغاء الرابط القديم ✅');showIssued(nw,url);
   }catch(err){toast('تعذر التعديل: '+err.message,1)}}
+function openRotateDeclaration(id,mode){
+  const w=warranties.find(x=>x.id===id);if(!w)return;
+  openSheet(`<h2>إقرار المنشأة قبل إعادة الإرسال</h2>
+  <p class="mut">هذا الضمان صدر قبل تفعيل الإقرارات، فلا يُعاد إرساله للعميل دون اختيار حالة المنتج والموافقة على إقرار المنشأة وإخلاء مسؤولية المنصة. البيانات نفسها لن تتغير.</p>
+  ${declarationBlockHtml('rt',w.conditionNotes||'')}
+  <button class="btn" id="rtBtn" disabled onclick="confirmRotateDeclaration('${w.id}','${mode}')">${mode==='resend'?'الموافقة وإعادة الإرسال بكود جديد':'الموافقة وتوليد كود جديد'}</button>
+  <button class="btn ghost" onclick="showWarranty('${w.id}')">رجوع</button>`);
+  wireDeclaration('rt',{serial:()=>w.serialNumber||'',invoice:()=>w.invoice||'',
+    gate:ready=>{const b=$('rtBtn');if(b)b.disabled=!ready}})}
+async function confirmRotateDeclaration(id,mode){
+  const w=warranties.find(x=>x.id===id);if(!w)return;
+  const decl=declRead('rt');
+  if(!decl.productCondition)return toast('اختر حالة المنتج أولاً: جديد أو مستعمل بضمان ساري.',1);
+  if(!declReady('rt'))return toast('اقرأ إقرار المنشأة وإخلاء المسؤولية ووافق عليهما قبل إعادة الإرسال.',1);
+  const btn=$('rtBtn');if(btn)btn.disabled=true;
+  try{
+    /* قواعد v87 تقفل حقول الضمان الصادر، فالإقرار يُوثَّق بسجل بديل
+       بنفس البيانات (كمسار التصحيح) ثم يُحذف القديم وروابطه. */
+    const fresh=await db.doc('users/'+uid+'/warranties/'+id).get();
+    if(!fresh.exists)return toast('لم يعد هذا الضمان موجوداً في السحابة.',1);
+    const old={id,...fresh.data()};
+    if(old.consumerAcceptanceStatus==='accepted'||old.tokenUsed===true||isAcceptedW(old))
+      return toast('قبل العميل هذا الضمان؛ البيانات الأساسية مقفلة ولا يمكن تعديلها.',1);
+    const newId='w-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+    const expiresIso=new Date(Date.now()+24*3600*1000).toISOString();
+    const nw={...old,id:newId,deliveryStatus:'pending_claim',consumerAcceptanceStatus:'pending_acceptance',
+      claimCode:newCode(),claimToken:newClaimToken(),shortCode:await uniqueShortCode(),
+      tokenUsed:false,tokenExpiresAt:expiresIso,claimExpiresAt:expiresIso,
+      replacesWarrantyId:id,updatedAt:new Date().toISOString(),
+      auditLog:[...(old.auditLog||[]),auditEntry('code_rotated','')].slice(-200),
+      ...merchantDeclarationFields({productCondition:decl.productCondition,conditionNotes:decl.conditionNotes,
+        serialNumber:old.serialNumber||'',invoice:old.invoice||''},new Date().toISOString())};
+    delete nw.publicVerifyToken;delete nw.publicVerifyCreatedAt;
+    delete nw.consumerDecisionAt;delete nw.claimedAt;delete nw.consumerRejectionReason;
+    delete nw.acceptedBy;delete nw.acceptedPhoneNormalized;delete nw.claimChannel;delete nw.acceptedAt;
+    delete nw.declarationText;delete nw.consumerDeclarationText;delete nw.declarationAcceptedAt;
+    await db.doc('users/'+uid+'/warranties/'+newId).set({...toWarrantyDoc(nw),
+      merchantAcceptedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    [old.claimCode,old.shortCode].filter(Boolean).forEach(code=>db.doc('transfers/'+code).delete().catch(()=>{}));
+    await db.doc('users/'+uid+'/warranties/'+id).delete().catch(()=>{});
+    warranties=warranties.filter(x=>x.id!==id);warranties.unshift(nw);renderAll();
+    const url=await publishLink(nw);
+    toast(mode==='resend'?'تم توثيق الإقرار وتوليد رابط جديد للإرسال وإلغاء القديم ✅':'تم توثيق الإقرار وتوليد كود جديد وإلغاء القديم ✅');
+    showIssued(nw,url);
+  }catch(err){toast('تعذر إعادة الإرسال: '+err.message,1);if(btn)btn.disabled=false}}
 async function rotateDeliveryCode(id,mode){
   const w=warranties.find(x=>x.id===id);if(!w)return;
   if(wState(w)[0]!=='pending')return toast('أكواد التسليم متاحة فقط للضمانات بانتظار القبول.',1);
+  /* إعادة إرسال ضمان بلا إقرار موثق تمر أولاً باختيار الحالة والموافقة */
+  if(!(w.merchantDeclarationAccepted===true&&w.productCondition&&w.merchantDeclarationText))
+    return openRotateDeclaration(id,mode);
   try{
     const fresh=await db.doc('users/'+uid+'/warranties/'+id).get();
     if(fresh.exists&&(fresh.data().consumerAcceptanceStatus==='accepted'||fresh.data().tokenUsed===true))
@@ -2207,7 +2459,7 @@ async function openScanner(){
     scanTimer=setInterval(async()=>{try{const codes=await det.detect(v);
       for(const c of codes){const val=(c.rawValue||'').trim();const err=serialError(val);
         if(err){if(warned!==val){warned=val;$('scanMsg').textContent=err}continue}
-        $('isSerial').value=val;closeScanner();toast('تمت قراءة الرقم التسلسلي بنجاح ✅');return}
+        $('isSerial').value=val;if(typeof refreshDeclaration==='function')refreshDeclaration('is');closeScanner();toast('تمت قراءة الرقم التسلسلي بنجاح ✅');return}
     }catch(_){}},350);
   }catch(err){
     $('scanMsg').textContent=(err&&(err.name==='NotAllowedError'||err.name==='SecurityError'))
@@ -2564,7 +2816,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=24;
+const APP_VERSION=25;
 (function(){const l=$('appVersionLabel');if(l)l.textContent='v'+APP_VERSION;const a=$('merchantApkLink');if(a)a.href='https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk';})();
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
