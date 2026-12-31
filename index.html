@@ -1610,6 +1610,16 @@ async function publishLink(w){
   await db.doc('transfers/'+w.claimCode).set(docFor(w.claimCode));
   const back=await db.doc('transfers/'+w.claimCode).get();
   if(!back.exists)throw new Error('لم يتأكد نشر الرابط في السحابة');
+  /* صندوق وارد العميل برقم جواله (v30): يصل الضمان داخل تطبيق
+     الأفراد مباشرة، لا عبر رابط واتساب/QR فقط. فشل الكتابة (قواعد
+     لم تُنشر بعد) لا يكسر الإصدار؛ الرابط والكود يعملان كما هما. */
+  try{await db.doc('warrantyInbox/'+w.consumerPhone+'/items/'+w.claimCode).set({
+    code:w.claimCode,warrantyId:w.id,store:(w.store||'').slice(0,300),
+    product:(w.product||'').slice(0,300),consumerPhone:w.consumerPhone,
+    merchantUid:uid,status:'pending',
+    createdAt:firebase.firestore.Timestamp.fromDate(now),
+    expiresAt:firebase.firestore.Timestamp.fromDate(exp)})}
+  catch(_){toast('صدر الضمان ونُشر رابط القبول، لكن تعذر إيصاله لصندوق وارد العميل؛ أرسل واتساب أو QR.',1)}
   if(w.shortCode){try{await db.doc('transfers/'+w.shortCode).set(docFor(w.shortCode))}
     catch(_){toast('نُشر رابط القبول، لكن تعذر نشر الكود القصير؛ استخدم QR أو واتساب.',1)}}
   return CONSUMER_BASE+'?i='+encodeURIComponent(w.claimCode)+'&t='+encodeURIComponent(w.claimToken||'');
@@ -2882,7 +2892,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=28;
+const APP_VERSION=30;
 (function(){const l=$('appVersionLabel');if(l)l.textContent='v'+APP_VERSION;const a=$('merchantApkLink');if(a)a.href='https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk';})();
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
