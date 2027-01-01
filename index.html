@@ -766,7 +766,7 @@ html,body{overflow-x:hidden}
     <button class="btn danger" onclick="dangerDeleteAccount()">حذف حساب المنشأة وبياناته نهائياً</button>
   </div>
   <div class="card" id="appUpdateCard"><h2>تحديث التطبيق</h2>
-    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v31</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
+    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v32</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
     <p class="mut" id="appUpdateStatus" role="status"></p>
     <button type="button" class="btn" id="appUpdateBtn" onclick="checkAppUpdate(this)">التحقق من التحديثات</button>
     <a class="btn ghost" id="merchantApkLink" href="https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk" target="_blank" rel="noopener noreferrer">تنزيل تطبيق التاجر APK (أندرويد)</a>
@@ -1165,6 +1165,20 @@ async function persistNotifMeta(){
 function buildNotifications(){
   const events=[];
   warranties.forEach(w=>{
+    /* v32: تنبيهات انتهاء متدرجة 30/14/3 أيام للضمانات الصادرة من المنشأة —
+       حدث واحد لكل مرحلة، وتاريخه هو يوم بلوغ المرحلة حتى لا يظهر كجديد
+       إلا عند دخوله فعلياً، ويفتح ملف الضمان عند الضغط عليه. */
+    const wst=wState(w)[0];
+    if(!['cancelled','rejected'].includes(wst)){
+      const days=daysToExpiry(w);
+      const milestone=days<0?null:days<=3?3:days<=14?14:days<=30?30:null;
+      if(milestone){
+        const expMs=expiry(w).getTime();
+        events.push({id:'expiry:'+w.id+':'+milestone,type:'expiry',
+          at:expMs-milestone*864e5,warrantyId:w.id,
+          title:'تنبيه انتهاء ('+milestone+' يوم): ضمان «'+(w.product||'')+'»',
+          sub:'فاتورة '+(w.invoice||'')+' · باقي '+days+' يوم · ينتهي '+expiry(w).toISOString().slice(0,10)})}}
+
     let sawAccept=false;
     (w.auditLog||[]).forEach(e=>{
       const at=Date.parse(e.at||'');if(isNaN(at))return;
@@ -1209,7 +1223,7 @@ function openNotifications(){
   notifList=buildNotifications();
   const unread=notifList.filter(e=>e.unread).length;
   openSheet(`<h2>الإشعارات</h2>
-    <p class="mut">أحداث حقيقية من السحابة: قبول العملاء، المطالبات الواردة، ونقل الضمانات المنعكس على سجلاتك.${unread?' غير المقروءة: '+unread:''}</p>
+    <p class="mut">أحداث حقيقية من السحابة: قبول العملاء، المطالبات الواردة، ونقل الضمانات المنعكس على سجلاتك، وتنبيهات انتهاء الضمانات الصادرة منك (30/14/3 أيام).${unread?' غير المقروءة: '+unread:''}</p>
     ${unread?`<button class="btn ghost" onclick="markAllNotifsRead()">تحديد الكل كمقروء</button>`:''}
     <div style="margin-top:12px">${notifList.map((e,i)=>`
       <div class="notif-item ${e.unread?'unread':''}" onclick="openNotification(${i})">
@@ -1728,6 +1742,26 @@ function showDeclarationText(id,who){
   <div class="decl-view">${esc(text)}</div>
   <button class="btn ghost" onclick="showWarranty('${w.id}')">رجوع لتفاصيل الضمان</button>
   <button class="btn ghost" onclick="closeSheet()">إغلاق</button>`)}
+/* v32: خط زمني موحد لصيانة الجهاز داخل ملف الضمان عند المنشأة — يدمج
+   مطالبات العميل المرتبطة بهذا الضمان (بنفس قاعدة الربط في addMaintenance)
+   مع سجلات الصيانة المحفوظة عليه، الأحدث أولاً، دون أي إدخال مكرر. */
+function deviceTimelineHtml(w){
+  const entries=[];
+  claims.filter(c=>c.warrantyId===w.id
+    ||(c.invoice&&w.invoice&&c.invoice===w.invoice&&(!c.serialNumber||!w.serialNumber||c.serialNumber===w.serialNumber)))
+    .forEach(c=>{const t=claimTime(c);entries.push({ms:t,
+      date:t?new Date(t).toISOString().slice(0,10):'',
+      kind:'مطالبة عميل',desc:c.issueDescription||c.description||'',
+      reply:c.technicalReply||c.merchantReply||'',
+      status:claimStatus[c.status]||claimStatus[normalizeClaimStatus(c.status)]||c.status||'',
+      ref:c.refNumber||''})});
+  (w.serviceHistory||[]).forEach(r=>{entries.push({ms:Date.parse(r.createdAt||r.date||'')||0,
+    date:r.date||'',kind:'سجل صيانة',desc:r.faultDescription||r.notes||'',
+    reply:r.actionTaken||'',status:'',ref:''})});
+  entries.sort((a,b)=>b.ms-a.ms);
+  if(!entries.length)return '';
+  return `<h2 style="margin-top:16px">سجل الصيانة والمطالبات — خط زمني موحد</h2>`+
+    entries.slice(0,50).map(e=>`<div class="kv"><span>${esc(e.date||'')}</span><b>${esc(e.kind)}${e.status?' · '+esc(e.status):''}${e.ref?' · '+esc(e.ref):''}<br>${esc(e.desc)}${e.reply?'<br>الرد الفني: '+esc(e.reply):''}</b></div>`).join('')}
 function showWarranty(id){const w=warranties.find(x=>x.id===id);if(!w)return;const st=wState(w);
   const audit=[...(w.auditLog||[])].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   const pending=st[0]==='pending';
@@ -1743,6 +1777,7 @@ function showWarranty(id){const w=warranties.find(x=>x.id===id);if(!w)return;con
   ${declarationSectionHtml(w)}
   ${!pending&&['accepted','transferred','expired'].includes(st[0])?'<p class="onboard-note" style="margin-top:12px">البيانات الأساسية مقفلة بعد قبول العميل؛ المتاح فقط ملاحظة المنشأة وسجل الصيانة والطباعة.</p>':''}
   ${(w.serviceHistory||[]).length?`<h2 style="margin-top:16px">سجل الصيانة</h2>${[...w.serviceHistory].reverse().map(r=>`<div class="kv"><span>${esc(r.date||'')}</span><b>${esc(r.faultDescription||r.notes||'')}${r.actionTaken?' — '+esc(r.actionTaken):''}${r.technician?' · '+esc(r.technician):''}</b></div>`).join('')}`:''}
+  ${deviceTimelineHtml(w)}
   ${can('audit')?`<h2 style="margin-top:16px">سجل التدقيق</h2>${audit.length?audit.map(e=>`<div class="audit-item"><span class="audit-dot"></span><div style="flex:1;min-width:0"><b>${esc(auditLabel(e.action))}</b>${e.issuedByName?`<div class="mut">${esc(e.issuedByName)} · ${esc(ROLE_LABEL[e.issuedByRole]||e.issuedByRole||'')}</div>`:''}</div><span class="when">${esc(fmtWhen(e.at))}</span></div>`).join(''):'<p class="mut">لا أحداث مسجلة لهذا الضمان بعد.</p>'}`:''}
   ${pending?`<button class="btn" onclick="editPendingWarranty('${w.id}')">تعديل بيانات الضمان (قبل القبول)</button>
   <button class="btn wa" onclick="rotateDeliveryCode('${w.id}','resend')">إعادة إرسال للعميل — كود جديد ويلغي القديم</button>
@@ -2903,7 +2938,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=31;
+const APP_VERSION=32;
 (function(){const l=$('appVersionLabel');if(l)l.textContent='v'+APP_VERSION;const a=$('merchantApkLink');if(a)a.href='https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk';})();
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
