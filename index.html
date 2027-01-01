@@ -57,6 +57,10 @@ button.stat{font:inherit;width:100%;height:100%;cursor:pointer;-webkit-tap-highl
 button.stat:active{transform:scale(.96);border-color:var(--gold);box-shadow:0 4px 14px rgba(197,160,89,.35)}
 button.stat:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .stat-go{display:block;margin-top:6px;font-size:11px!important;font-weight:800;color:#9a7a35!important}
+.sales-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;margin-top:10px;text-align:start}
+.sales-details>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);padding-top:6px}
+.sales-details span{font-size:12px}
+.sales-details b{display:inline;font-size:15px}
 .issue-cta{display:flex;align-items:center;justify-content:center;gap:12px;text-align:center}
 .issue-cta svg{width:26px;height:26px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round}
 .issue-cta small{display:block;font-size:13px;font-weight:700;opacity:.78;margin-top:2px}
@@ -503,7 +507,7 @@ html,body{overflow-x:hidden}
     <button type="button" class="stat" onclick="openStat('active')" aria-label="عرض الضمانات النشطة في السجل"><span class="stat-icon gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.5V11c0 4.8-3 8.2-7 10-4-1.8-7-5.2-7-10V5.5z"/><path d="m9 11.5 2 2 4-4.5"/></svg></span><b id="stActive">0</b><span>ضمانات نشطة</span><span class="stat-go">عرض ‹</span></button>
     <button type="button" class="stat" onclick="openStat('claims')" aria-label="عرض المطالبات المفتوحة"><span class="stat-icon gray"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5-3.8l-2.7 2.7 1 2.6 2.6-1a4 4 0 0 1-5.2 4.6L7 19.8a2 2 0 0 1-2.8-2.8l8.2-8.2a4 4 0 0 1 2.1-2.3z"/></svg></span><b id="stClaims">0</b><span>مطالبات مفتوحة</span><span class="stat-go">عرض ‹</span></button>
     <button type="button" class="stat" onclick="openStat('customerAccepted')" aria-label="عرض الضمانات المقبولة من العملاء في السجل"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h11l-3-3M17 16H6l3 3"/></svg></span><b id="stTransferred">0</b><span>مقبولة من العملاء</span><span class="stat-go">عرض ‹</span></button>
-    <div class="stat" aria-label="قيمة المبيعات بضمان"><span class="stat-icon gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1H4z"/><path d="M3 9h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1.3"/></svg></span><b id="stSalesValue">0 ر.س</b><span>قيمة المبيعات بضمان</span><span class="stat-go" id="stSalesNote">من أسعار الضمانات الصادرة</span></div>
+    <div class="stat" style="grid-column:1/-1" aria-label="قيمة المبيعات بضمان"><span class="stat-icon gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1H4z"/><path d="M3 9h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1.3"/></svg></span><b id="stSalesValue">0 ر.س</b><span>قيمة المبيعات بضمان</span><div class="sales-details"><div><span>عدد الضمانات المحسوبة</span><b id="stSalesCount">0</b></div><div><span>متوسط قيمة الضمان</span><b id="stSalesAvg">0 ر.س</b></div><div><span>مبيعات هذا الشهر بضمان</span><b id="stSalesMonth">0 ر.س</b></div><div><span>المستبعد من المجموع</span><b id="stSalesExcl">لا يوجد</b></div></div><span class="stat-go" id="stSalesNote">من أسعار الضمانات الصادرة</span></div>
   </div>
   <button class="btn gold issue-cta" style="font-size:18px;padding:15px 17px" onclick="go('issue')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>إصدار ضمان جديد<small>إصدار فوري بالباركود أو البيانات</small></span></button>
   <div class="card" id="auditCard" data-perm="audit" style="margin-top:14px"><div class="section-head"><h2>سجل التدقيق</h2><button type="button" class="sync-mini" onclick="manualSync(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v5h-5"/></svg>تحديث</button></div><div id="auditHomeList"><p class="mut">لا أحداث مسجلة بعد.</p></div></div>
@@ -767,7 +771,7 @@ html,body{overflow-x:hidden}
     <button class="btn danger" onclick="dangerDeleteAccount()">حذف حساب المنشأة وبياناته نهائياً</button>
   </div>
   <div class="card" id="appUpdateCard"><h2>تحديث التطبيق</h2>
-    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v33</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
+    <p class="mut">النسخة الحالية: <b id="appVersionLabel">v34</b>. اضغط للتحقق من وجود نسخة أحدث وتثبيتها مباشرة.</p>
     <p class="mut" id="appUpdateStatus" role="status"></p>
     <button type="button" class="btn" id="appUpdateBtn" onclick="checkAppUpdate(this)">التحقق من التحديثات</button>
     <a class="btn ghost" id="merchantApkLink" href="https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk" target="_blank" rel="noopener noreferrer">تنزيل تطبيق التاجر APK (أندرويد)</a>
@@ -1266,6 +1270,54 @@ function renderRecentHome(){const el=$('recentList');if(!el)return;
   if(!warranties.length){el.innerHTML=`<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M12 10.2l3 1.1v2.2c0 2-1.3 3.4-3 4.2-1.7-.8-3-2.2-3-4.2v-2.2z"/><path d="m10.8 13.7 1 1 1.7-2"/></svg></div><p>لا ضمانات صادرة بعد.<br>أصدر أول ضمان لعميلك في ثوانٍ.</p><button type="button" class="btn gold" onclick="go('issue')">إصدار أول ضمان</button></div>`;return}
   el.innerHTML='<div class="audit-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+RECENT_CATS.map(c=>{const n=recentCatList(c.key).length;
     return `<button type="button" class="audit-cat" onclick="openRecentCat('${c.key}')" aria-label="${esc(c.label)}"><span class="count-badge show">${n}</span><span class="s3d ${c.cls}"><svg viewBox="0 0 24 24" aria-hidden="true">${c.icon}</svg></span>${esc(c.label)}</button>`}).join('')+'</div><p class="mut" style="margin:10px 2px 0">اضغط أي أيقونة لعرض ضمانات حالتها فقط.</p>'}
+/* قاعدة السعر الصالح الواحدة (v34) — مطابقة لتطبيق الأفراد:
+   قيمة رقمية نظيفة (تُزال الفواصل و«ر.س»)، موجبة، وبحد أقصى
+   1,000,000 ر.س. خانة السعر كانت نصاً حراً بلا تحقق فدخلتها قيمة
+   غير سعرية بشكل رقم جوال (5000584291) وضخّمت الإجمالي إلى
+   5,000,584,291 ر.س؛ ما فوق الحد يُستبعد ويُحصى «قيمة غير منطقية». */
+const MAX_PLAUSIBLE_PRICE_SAR=1000000;
+function classifyPrice(raw){
+  if(raw==null)return{kind:'unpriced'};
+  let s=String(raw).trim();if(!s)return{kind:'unpriced'};
+  s=s.replace(/,/g,'').replace(/ر\.?\s?س/g,'').replace(/sar/ig,'').trim();
+  if(!s||!/^\d+(\.\d+)?$/.test(s))return{kind:'unpriced'};
+  const v=parseFloat(s);
+  if(!(v>0))return{kind:'unpriced'};
+  if(v>MAX_PLAUSIBLE_PRICE_SAR)return{kind:'implausible'};
+  return{kind:'valid',value:v};
+}
+const fmtSAR=v=>(Math.round(v*100)/100).toLocaleString('en-US')+' ر.س';
+/* تفاصيل «قيمة المبيعات بضمان»: إجمالي صحيح + عدد محسوب + متوسط +
+   مبيعات هذا الشهر + مستبعد مقسوم بالسببين. منع تضاعف الفاتورة:
+   ضمانات على نفس رقم الفاتورة بنفس السعر تماماً تُحسب مرة واحدة
+   (إجمالي فاتورة متعددة الأجهزة موروث على كل بطاقة)، والأسعار
+   المختلفة على نفس الفاتورة تُجمع كلها. */
+function computeSalesDetails(){
+  const now=new Date();
+  const monthKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  let total=0,priced=0,unpriced=0,implausible=0,merged=0,monthTotal=0;
+  const seen=new Set();
+  warranties.forEach(w=>{
+    if(['rejected','cancelled'].includes(wState(w)[0]))return;
+    const c=classifyPrice(w.price);
+    if(c.kind==='unpriced'){unpriced++;return}
+    if(c.kind==='implausible'){implausible++;return}
+    priced++;
+    const value=Math.round(c.value*100)/100;
+    const inv=String(w.invoice||'').trim().toLowerCase();
+    if(inv){
+      const key=inv+'|'+value;
+      if(seen.has(key)){merged++;return}
+      seen.add(key);
+    }
+    total+=value;
+    const date=String(w.purchase||w.createdAt||'').slice(0,10);
+    if(date.slice(0,7)===monthKey)monthTotal+=value;
+  });
+  return{total:Math.round(total*100)/100,priced,unpriced,implausible,merged,
+    monthTotal:Math.round(monthTotal*100)/100,
+    average:priced?Math.round(total/priced*100)/100:0};
+}
 function renderAll(){
   const today=new Date().toISOString().slice(0,10);
   const yesterday=new Date(Date.now()-864e5).toISOString().slice(0,10);
@@ -1281,9 +1333,13 @@ function renderAll(){
   $('stClaims').textContent=openClaims;
   setBadge('bellBadge',unreadNotifCount());renderAllBadgesOnly();
   $('stTransferred').textContent=warranties.filter(w=>isAcceptedW(w)).length;
-  const sales=warranties.reduce((acc,w)=>{if(['rejected','cancelled'].includes(wState(w)[0]))return acc;const p=parseFloat(w.price);if(!isNaN(p)&&p>0)acc.total+=p;else acc.unpriced+=1;return acc},{total:0,unpriced:0});
-  $('stSalesValue').textContent=(Math.round(sales.total*100)/100).toLocaleString('en-US')+' ر.س';
-  const salesNote=$('stSalesNote');if(salesNote)salesNote.textContent=sales.unpriced?('لا تشمل '+sales.unpriced+' بدون سعر مسجل'):'من أسعار الضمانات الصادرة';
+  const sales=computeSalesDetails();
+  $('stSalesValue').textContent=fmtSAR(sales.total);
+  const scEl=$('stSalesCount');if(scEl)scEl.textContent=sales.priced;
+  const saEl=$('stSalesAvg');if(saEl)saEl.textContent=fmtSAR(sales.average);
+  const smEl=$('stSalesMonth');if(smEl)smEl.textContent=fmtSAR(sales.monthTotal);
+  const seEl=$('stSalesExcl');if(seEl){const parts=[];if(sales.unpriced)parts.push('بدون سعر: '+sales.unpriced);if(sales.implausible)parts.push('قيمة غير منطقية: '+sales.implausible);seEl.textContent=parts.length?parts.join(' · '):'لا يوجد'}
+  const salesNote=$('stSalesNote');if(salesNote)salesNote.textContent=sales.merged?('إجمالي فاتورة متعددة الأجهزة حُسب مرة واحدة ('+sales.merged+' مدمجة)'):'من أسعار الضمانات الصادرة';
   renderRecentHome();
   renderRegistry();renderClaims();renderAuditHome();renderStaffStats();renderCustomers();renderOffers();suggestInvoice();applyRoleUI();
 }
@@ -2942,7 +2998,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=33;
+const APP_VERSION=34;
 (function(){const l=$('appVersionLabel');if(l)l.textContent='v'+APP_VERSION;const a=$('merchantApkLink');if(a)a.href='https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk';})();
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
@@ -2979,7 +3035,13 @@ function buildCustomers(){
     if(!map.has(phone))map.set(phone,{phone,name:'',items:[],total:0,hasPrice:false,lastPurchase:'',expiringSoon:false});
     const c=map.get(phone);c.items.push(w);
     const nm=(w.consumerName||w.customerName||'').trim();if(nm&&!c.name)c.name=nm;
-    const price=parseFloat(w.price);if(!isNaN(price)&&price>0){c.total+=price;c.hasPrice=true}
+    const pc=classifyPrice(w.price);
+    if(pc.kind==='valid'){
+      const inv=String(w.invoice||'').trim().toLowerCase();
+      const key=inv?inv+'|'+(Math.round(pc.value*100)/100):null;
+      if(!c._seen)c._seen=new Set();
+      if(!key||!c._seen.has(key)){if(key)c._seen.add(key);c.total+=pc.value;c.hasPrice=true}
+    }
     const pur=String(w.purchase||w.createdAt||'').slice(0,10);
     if(pur>c.lastPurchase)c.lastPurchase=pur;
     const d=daysToExpiry(w);if(d>=0&&d<=30&&['accepted','active','pending'].includes(wState(w)[0]))c.expiringSoon=true;
