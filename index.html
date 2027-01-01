@@ -438,6 +438,35 @@ html,body{overflow-x:hidden}
 .pi-item span{display:block;font-size:10.5px;font-weight:700;color:#0f4c2c;margin-top:2px}
 .pi-thumb{width:100%;height:130px;object-fit:contain;background:#fff;border:1px solid #e3efe8;border-radius:12px}
 </style>
+<script>
+/* ===== إقلاع ذاتي الشفاء (v38) =====
+   كتلة مستقلة داخل <head> لا تتأثر بانهيار السكربت الرئيسي:
+   تسجّل الـService Worker فوراً، وتجلب version.json دون كاش عند كل فتح،
+   وإن كانت النسخة المنشورة أحدث من المدمجة هنا تمسح الكاشات وتحدّث
+   الـSW وتعيد التحميل مرة واحدة فقط (حارس sessionStorage ضد الحلقة).
+   نفس منطق إصلاح الأفراد v111 — حتى لا يحبس أي انهيار مستقبلي
+   المستخدمين على نسخة مكسورة كما حدث في v36. */
+(function(){
+  var BUILT=38, KEY='sdm-boot-tried';
+  if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}}
+  function go(){
+    fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){
+      if(!d)return;
+      var v=parseInt(d.version,10);
+      if(!isFinite(v)||v<=BUILT)return;
+      var tried=null; try{tried=sessionStorage.getItem(KEY);}catch(e){}
+      if(tried===String(v))return;
+      try{sessionStorage.setItem(KEY,String(v));}catch(e){}
+      var done=function(){try{var u=new URL(location.href);u.searchParams.set('sd_v',String(v));location.replace(u.toString());}catch(e){location.reload();}};
+      var jobs=[];
+      if('caches' in window){jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}).catch(function(){}));}
+      if('serviceWorker' in navigator){jobs.push(navigator.serviceWorker.getRegistration().then(function(reg){if(reg)return reg.update().catch(function(){});return navigator.serviceWorker.register('sw.js').catch(function(){});}).catch(function(){}));}
+      Promise.all(jobs).then(done,done);
+    }).catch(function(){});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+})();
+</script>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img id="splashLogo" alt=""></div>
@@ -832,6 +861,8 @@ html,body{overflow-x:hidden}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
+/* تسجيل الـService Worker أول سطر في السكربت الرئيسي (v38): قبل أي كود قابل للانهيار */
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ===== firebaseConfig: نفس مشروع تطبيق الأفراد smart-dhamani ===== */
 const firebaseConfig = {
   apiKey: 'AIzaSyDPG6D0OL9bRq_pznAKWpk7JZbrlr1jl2M',
@@ -3072,10 +3103,8 @@ document.addEventListener('keydown',e=>{
     if(/^[0-9]$/.test(e.key))pinKey(e.key);
     else if(e.key==='Backspace')pinKey('⌫');
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=37;
+const APP_VERSION=38;
 (function(){const l=$('appVersionLabel');if(l)l.textContent='v'+APP_VERSION;const a=$('merchantApkLink');if(a)a.href='https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk';})();
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
