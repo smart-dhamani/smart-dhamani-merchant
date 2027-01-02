@@ -453,7 +453,7 @@ html,body{overflow-x:hidden}
    نفس منطق إصلاح الأفراد v111 — حتى لا يحبس أي انهيار مستقبلي
    المستخدمين على نسخة مكسورة كما حدث في v36. */
 (function(){
-  var BUILT=41, KEY='sdm-boot-tried';
+  var BUILT=42, KEY='sdm-boot-tried';
   if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}}
   function go(){
     fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){
@@ -588,6 +588,7 @@ html,body{overflow-x:hidden}
     <div class="opt-field"><label>الرقم التسلسلي / IMEI</label>
     <div class="row"><input id="isSerial" placeholder="اختياري"><button type="button" class="btn ghost scan-btn" style="margin:0;flex:0 0 140px" onclick="openScanner()"><span class="s3d gold sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M10.5 5v14M13.5 5v14M17 5v14"/></svg></span>مسح باركود</button></div></div>
     <div class="opt-field"><label>فئة المنتج</label><select id="isCategory"><option>إلكترونيات</option><option>سيارات وقطع غيار</option><option>أجهزة منزلية</option><option>جوالات وإكسسوارات</option><option>أخرى</option></select></div>
+    <div class="opt-field"><label>نوع الضمان</label><select id="isKind"><option value="product">منتج / جهاز</option><option value="service">خدمة (تغيير زيت / صيانة)</option></select></div>
     <div class="opt-field"><label>السعر (ر.س)</label><input id="isPrice" inputmode="decimal"></div>
     <div class="opt-field" id="isImageField"><label>صورة المنتج (من مكتبة قطاع نشاطك)</label><div id="isImagePreview"></div><button type="button" class="btn ghost" style="margin:6px 0" onclick="piToggle('is')">اختيار / تغيير صورة المنتج</button><div id="isImagePicker" class="hidden" style="max-height:320px;overflow-y:auto;border:1px solid #e3efe8;border-radius:12px;padding:8px"></div></div>
     <label>مدة الضمان</label>
@@ -966,6 +967,10 @@ function piAutoSuggest(){const st=piState.is;if(st.manual)return;st.sel=piSugges
 const OWNER_ORDINALS=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
 function ownerOrderOfW(w){return 1+(w.transferHistory||[]).filter(e=>e&&e.transferredAt).length}
 function ownerLabelW(w){const o=ownerOrderOfW(w);return 'المالك '+(o<=10?OWNER_ORDINALS[o-1]:'رقم '+o)}
+/* نوع الضمان (v42): «خدمة» (تغيير زيت/صيانة) يختارها التاجر عند الإصدار
+   وتُحفظ على مستند الضمان warrantyKind؛ غياب الحقل = منتج (كل ما صدر
+   قبل v42 يبقى كما هو). ضمان الخدمة لا يعرض «ترتيب المالك الحالي». */
+function isServiceW(w){return !!w&&w.warrantyKind==='service'}
 try{$('isProduct').addEventListener('input',piAutoSuggest);
 $('isCategory').addEventListener('change',()=>{const pk=$('isImagePicker');if(pk&&!pk.classList.contains('hidden'))piRenderPicker('is')});
 piRenderPreview('is')}catch(_){}
@@ -1584,6 +1589,7 @@ function applyPresetData(pr){
   if(pr.product)$('isProduct').value=pr.product;
   $('isBrand').value=pr.brand||'';$('isPrice').value=pr.price||'';
   if(pr.category)$('isCategory').value=pr.category;
+  if($('isKind'))$('isKind').value=pr.warrantyKind==='service'?'service':'product';
   if(pr.months)setDurationMonths(pr.months);
   const sum=$('presetSummary');
   sum.textContent='القالب: '+[pr.product,pr.brand,pr.price?pr.price+' ر.س':'',pr.months?pr.months+' شهر':''].filter(Boolean).join(' · ');
@@ -1609,7 +1615,7 @@ $('savePresetBtn').onclick=async()=>{
   const months=durMonths||Math.min(120,Math.max(1,+$('isMonthsCustom').value||12));
   const id='qp-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const preset={id,name:name.slice(0,80),product,brand:$('isBrand').value.trim(),
-    price:$('isPrice').value.trim(),months,category:$('isCategory').value,
+    price:$('isPrice').value.trim(),months,category:$('isCategory').value,warrantyKind:($('isKind')&&$('isKind').value==='service')?'service':'product',
     createdAt:new Date().toISOString(),createdByName:session.name,createdByStaffId:session.staffId};
   try{await db.doc('users/'+uid+'/quickPresets/'+id).set(preset);
     if(!quickPresets.some(x=>x.id===id)){quickPresets.push(preset);renderPresets()}
@@ -1835,7 +1841,7 @@ $('issueForm').onsubmit=async e=>{e.preventDefault();
     const w={id,product:$('isProduct').value.trim(),brand:$('isBrand').value.trim(),store:profile.merchantName,
       invoice:$('isInvoice').value.trim(),serialNumber:$('isSerial').value.trim(),
       purchase:new Date().toISOString().slice(0,10),months,price:$('isPrice').value.trim(),
-      category:$('isCategory').value,productImageId:piState.is.sel?piState.is.sel.id:'',productImageUrl:piState.is.sel?piState.is.sel.imageUrl:'',notes:$('isTerms').value.trim(),warrantyTerms:$('isTerms').value.trim(),
+      category:$('isCategory').value,warrantyKind:($('isKind')&&$('isKind').value==='service')?'service':'product',productImageId:piState.is.sel?piState.is.sel.id:'',productImageUrl:piState.is.sel?piState.is.sel.imageUrl:'',notes:$('isTerms').value.trim(),warrantyTerms:$('isTerms').value.trim(),
       consumerPhone:phone,merchantCR:profile.merchantCR||'',vatNumber:String(profile.vatNumber||'').replace(/\D/g,''),
       storePhone:profile.phone||'',merchantCity:profile.city||'',merchantAddress:profile.address||'',
       issuedByMerchant:true,deliveryStatus:'pending_claim',claimCode:newCode(),
@@ -1941,7 +1947,7 @@ function showWarranty(id){const w=warranties.find(x=>x.id===id);if(!w)return;con
   ${w.productImageUrl?`<img src="${esc(w.productImageUrl)}" alt="" style="width:100%;height:150px;object-fit:contain;background:#fff;border:1px solid #e3efe8;border-radius:12px;margin:8px 0">`:''}
   ${[['المنشأة',w.store],['رقم الفاتورة',w.invoice],['الماركة',w.brand],['الرقم التسلسلي',w.serialNumber],
      ['تاريخ الشراء',w.purchase],['مدة الضمان',w.months+' شهر'],['تاريخ الانتهاء',expiry(w).toISOString().slice(0,10)],
-     ['السعر',w.price?w.price+' ر.س':''],['جوال العميل',w.consumerPhone],['ترتيب المالك الحالي',ownerLabelW(w)],
+     ['السعر',w.price?w.price+' ر.س':''],['جوال العميل',w.consumerPhone],['ترتيب المالك الحالي',isServiceW(w)?'':ownerLabelW(w)],
      ['أصدره',w.issuedByName?w.issuedByName+' ('+(ROLE_LABEL[w.issuedByRole]||w.issuedByRole||'')+')':''],
      ['كود القبول',w.claimCode],['الكود القصير',w.shortCode],
      ['حالة كود التسليم',w.tokenUsed?'استُخدم مرة واحدة وانتهى':(w.tokenExpiresAt?'صالح حتى '+fmtWhen(w.tokenExpiresAt):'')],
@@ -1987,6 +1993,7 @@ function editPendingWarranty(id){const w=warranties.find(x=>x.id===id);if(!w)ret
   <label>الرقم التسلسلي / IMEI</label><input id="edSerial" value="${esc(w.serialNumber||'')}">
   <label>فئة المنتج</label><select id="edCategory">${['إلكترونيات','سيارات وقطع غيار','أجهزة منزلية','جوالات وإكسسوارات','أخرى']
     .map(c=>`<option ${w.category===c?'selected':''}>${c}</option>`).join('')}</select>
+  <label>نوع الضمان</label><select id="edKind"><option value="product" ${w.warrantyKind!=='service'?'selected':''}>منتج / جهاز</option><option value="service" ${w.warrantyKind==='service'?'selected':''}>خدمة (تغيير زيت / صيانة)</option></select>
   <div class="row"><div><label>السعر (ر.س)</label><input id="edPrice" inputmode="decimal" value="${esc(w.price||'')}"></div>
   <div><label>مدة الضمان (شهر)</label><input id="edMonths" type="number" min="1" max="120" value="${esc(w.months||12)}"></div></div>
   <label>رقم جوال العميل السعودي *</label><input id="edPhone" inputmode="tel" value="${esc(w.consumerPhone||'')}">
@@ -2022,6 +2029,7 @@ async function saveEditPending(id){
     const expiresIso=new Date(Date.now()+24*3600*1000).toISOString();
     const nw={...old,id:newId,invoice:$('edInvoice').value.trim(),product:$('edProduct').value.trim(),
       brand:$('edBrand').value.trim(),serialNumber:$('edSerial').value.trim(),category:$('edCategory').value,
+      warrantyKind:($('edKind')&&$('edKind').value==='service')?'service':'product',
       price:$('edPrice').value.trim(),months:Math.min(120,Math.max(1,+$('edMonths').value||12)),
       consumerPhone:phone,productImageId:piState.ed.sel?piState.ed.sel.id:'',productImageUrl:piState.ed.sel?piState.ed.sel.imageUrl:'',notes:$('edTerms').value.trim(),warrantyTerms:$('edTerms').value.trim(),
       deliveryStatus:'pending_claim',consumerAcceptanceStatus:'pending_acceptance',
@@ -3128,7 +3136,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Backspace')pinKey('⌫');
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=41;
+const APP_VERSION=42;
 (function(){const l=$('appVersionLabel');if(l)l.textContent='v'+APP_VERSION;const a=$('merchantApkLink');if(a)a.href='https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk';})();
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
