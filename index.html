@@ -35,6 +35,12 @@ header>div{min-width:0}
 .count-badge.show{display:grid}
 header h1{font-size:19px;margin:0;font-weight:900;overflow-wrap:break-word}
 .badge{display:inline-block;background:rgba(197,160,89,.22);color:#f3d9a4;border:1px solid var(--gold);border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700;margin-top:3px}
+.verify-badge{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,var(--green),#063d24);border:1.5px solid var(--gold);border-radius:14px;color:#fff;padding:11px 14px;margin-bottom:14px;box-shadow:0 4px 14px rgba(10,92,54,.18)}
+.verify-badge .vb-ico{flex:0 0 auto;width:36px;height:36px;border-radius:50%;background:var(--gold);display:grid;place-items:center;color:#241a05}
+.verify-badge .vb-ico svg{width:22px;height:22px}
+.verify-badge b{display:block;font-size:16px;color:#f3d9a4;line-height:1.4}
+.verify-badge span{display:block;font-size:12.5px;color:#e8f2ec;line-height:1.5}
+.verify-status{margin:0 0 12px;font-size:13px}
 main{max-width:760px;margin:0 auto;padding:16px 14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 1px 5px rgba(10,92,54,.05)}
 h2{font-size:17px;margin:0 0 12px;font-weight:800}
@@ -447,7 +453,7 @@ html,body{overflow-x:hidden}
    نفس منطق إصلاح الأفراد v111 — حتى لا يحبس أي انهيار مستقبلي
    المستخدمين على نسخة مكسورة كما حدث في v36. */
 (function(){
-  var BUILT=38, KEY='sdm-boot-tried';
+  var BUILT=39, KEY='sdm-boot-tried';
   if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}}
   function go(){
     fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){
@@ -542,6 +548,7 @@ html,body{overflow-x:hidden}
 <div id="appView" class="hidden">
 <!-- HOME -->
 <section class="view on" id="view-home">
+  <div class="verify-badge hidden" id="verifyBadgeHome" role="status"><span class="vb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.5V11c0 4.8-3 8.2-7 10-4-1.8-7-5.2-7-10V5.5z"/><path d="m9 11.5 2 2 4-4.5"/></svg></span><div><b>متجر موثّق</b><span>تم توثيق حساب منشأتك من إدارة ضماني الذكي</span></div></div>
   <div class="stats" id="statsGrid" data-perm="stats">
     <button type="button" class="stat" onclick="openStat('today')" aria-label="عرض الضمانات الصادرة اليوم في السجل"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/></svg></span><b id="stToday">0</b><span>صادرة اليوم</span><span class="stat-delta" id="stTodayDelta">0%</span><span class="stat-go">عرض ‹</span></button>
     <button type="button" class="stat" onclick="openStat('active')" aria-label="عرض الضمانات النشطة في السجل"><span class="stat-icon gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.5V11c0 4.8-3 8.2-7 10-4-1.8-7-5.2-7-10V5.5z"/><path d="m9 11.5 2 2 4-4.5"/></svg></span><b id="stActive">0</b><span>ضمانات نشطة</span><span class="stat-go">عرض ‹</span></button>
@@ -718,6 +725,8 @@ html,body{overflow-x:hidden}
 <!-- ESTABLISHMENT -->
 <section class="view" id="view-est">
   <div class="card"><h2>إعدادات المنشأة</h2>
+    <div class="verify-badge hidden" id="verifyBadgeEst" role="status"><span class="vb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.5V11c0 4.8-3 8.2-7 10-4-1.8-7-5.2-7-10V5.5z"/><path d="m9 11.5 2 2 4-4.5"/></svg></span><div><b>متجر موثّق</b><span>تم توثيق حساب منشأتك من إدارة ضماني الذكي</span></div></div>
+    <p class="verify-status mut hidden" id="verifyStatusEst"></p>
     <form id="estForm">
       <label>الاسم التجاري *</label><input id="esName" required>
       <label>شعار المنشأة (رابط صورة https)</label><input id="esLogoUrl" placeholder="https://…" dir="ltr">
@@ -1809,6 +1818,7 @@ function copyText(text,label){
 function fallbackCopy(text,done){const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
   document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(_){toast('انسخ يدوياً: '+text,1)}ta.remove()}
 $('issueForm').onsubmit=async e=>{e.preventDefault();
+  if(!merchantVerified())return toast(VERIFY_FIRST_MSG,1);
   const decl=declRead('is');
   if(!decl.productCondition)return toast('اختر حالة المنتج أولاً: جديد أو مستعمل بضمان ساري.',1);
   if(!declReady('is'))return toast('اقرأ إقرار المنشأة وإخلاء المسؤولية ووافق عليهما قبل الإصدار.',1);
@@ -2606,6 +2616,20 @@ async function unblockConfirm(i){
   catch(err){toast('تعذر فك الحظر: '+err.message,1)}
 }
 
+/* v39: شارة توثيق المنشأة وبوابة الإصدار عند التنفيذ.
+   التوثيق يكتبه مدير المنصة في مستند users الخاص بالتاجر (verified=true)
+   ويصل حياً عبر onSnapshot ملف المنشأة القائم أصلاً — لا حقل جديد ولا
+   قراءة إضافية. غير الموثّق يتصفح كل شيء ويفتح شاشة الإصدار ويعبّئها،
+   ويُحظر فعل الإنشاء النهائي فقط (ضمان/فاتورة) بهذه الرسالة. */
+const VERIFY_FIRST_MSG='وثّق حسابك أولاً — إصدار الضمانات والفواتير يتفعّل بعد توثيق حسابك من إدارة ضماني الذكي';
+function merchantVerified(){return !!(profile&&profile.verified===true)}
+function renderVerifyBadge(){
+  const v=merchantVerified();
+  ['verifyBadgeHome','verifyBadgeEst'].forEach(id=>{const el=$(id);if(el)el.classList.toggle('hidden',!v)});
+  const st=$('verifyStatusEst');
+  if(st){st.classList.toggle('hidden',v);
+    if(!v)st.textContent='حالة التوثيق: حسابك غير موثّق بعد — يتم التوثيق من إدارة ضماني الذكي بعد مراجعة بيانات منشأتك، ويتفعّل إصدار الضمانات والفواتير فور التوثيق.'}}
+
 function fillEst(){if(!profile)return;
   $('esName').value=profile.merchantName||'';$('esCR').value=profile.merchantCR||'';
   $('esVat').value=profile.vatNumber||'';$('esPhone').value=profile.phone||'';
@@ -2623,7 +2647,7 @@ function fillEst(){if(!profile)return;
   $('esAutoSync').checked=profile.autoSync!==false;
   const logo=profile.logoUrl||'';
   if(logo){$('brandLogo').src=logo;const pv=$('esLogoPreview');pv.src=logo;pv.style.display='block'}
-  renderStaff()}
+  renderStaff();renderVerifyBadge()}
 
 const TERMS_TEMPLATES={
 agent:'الجهاز مشمول بضمان الوكيل المعتمد / الشركة المصنعة لمدة (24 شهراً) ضد عيوب الصناعة وفقاً للشروط المرفقة داخل الكرتون. في حال وجود عطل مصنعي، تتم مراجعة مركز صيانة الوكيل مباشرة مع إبراز هذه الفاتورة الرقمية وتطابق الرقم التسلسلي (IMEI). يقتصر دور المتجر على توثيق البيع وتوفير الفاتورة، ولا يتحمل مسؤولية الصيانة أو فقدان البيانات. الاستبدال والاسترجاع حسب سياسة المتجر بشرط بقاء الجهاز مغلفاً بحالته الأصلية.',
@@ -3104,7 +3128,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Backspace')pinKey('⌫');
     else if(e.key==='Enter'&&pinFlow.entered.length===4)submitPin()}});
 /* ===== تحديث التطبيق ===== */
-const APP_VERSION=38;
+const APP_VERSION=39;
 (function(){const l=$('appVersionLabel');if(l)l.textContent='v'+APP_VERSION;const a=$('merchantApkLink');if(a)a.href='https://github.com/smart-dhamani/smart-dhamani-merchant/releases/download/merchant-android-latest/smart-dhamani-merchant.apk';})();
 async function checkAppUpdate(btn){
   const st=$('appUpdateStatus');if(btn)btn.disabled=true;
